@@ -42,7 +42,7 @@ Mục tiêu: `reset.sql` và `07_test_rules.sql` chạy sạch trên cả 2 máy
 | T05 | F01 | `01_schema.sql` phần danh mục, học kỳ, đợt, lớp, lịch | Duy Vũ | 11–12/12 | 3 | Chạy không lỗi; có PK, FK, CHECK; thêm dòng sai bị CHECK chặn (23514) |
 | T06 | F01 | `01_schema.sql` phần đăng ký, kết quả, UNIQUE có điều kiện | Minh Quang | 11–12/12 | 2 | Chạy không lỗi; đăng ký trùng học phần cùng kỳ bị 23505 |
 | T07 | F02 | `06_seed.sql` và `reset.sql` | Duy Vũ | 12–13/12 | 3 | Dựng lại CSDL dưới 1 phút; có điểm kỳ trước để thử tiên quyết |
-| T08 | F04, F05 | Hàm `fn_now`, `fn_tong_tin_chi`, `fn_mon_thieu_tien_quyet` | Duy Vũ | 13/12 | 2 | Trả đúng với 3 ca: đủ tiên quyết, thiếu, song hành |
+| T08 | F04, F05 | Hàm `fn_now`, `fn_tong_tin_chi`, `fn_mon_thieu_tien_quyet` | Minh Quang | 13/12 | 2 | Trả đúng với 3 ca: đủ tiên quyết, thiếu, song hành |
 | T09 | F07, F08 | Hàm `fn_giao_nhau`, `fn_lop_trung_lich_sv` | Minh Quang | 13/12 | 2 | Hai buổi cùng thứ, giao tiết, giao tuần trả đúng; tiết kề nhau không trùng |
 | T10 | F04 | Trigger chống vòng tiên quyết | Duy Vũ | 14/12 | 2 | Thêm A cần B rồi B cần A: lần hai bị từ chối |
 | T11 | F03, F05, F06 | Trigger đăng ký học phần: đợt, tiên quyết, tín chỉ | Duy Vũ | 14–15/12 | 3 | Báo đúng DK001, DK002 (kèm môn thiếu), DK003 (kèm 26/24); học phần chưa có lớp vẫn đăng ký được |

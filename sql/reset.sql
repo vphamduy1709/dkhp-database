@@ -8,6 +8,8 @@
 -- =============================================================================
 
 \set ON_ERROR_STOP on
+-- Các file .sql lưu UTF-8; psql trên Windows mặc định đọc theo WIN1252 nên phải đặt rõ.
+\encoding UTF8
 
 \echo '==> [1/3] Xóa và tạo lại schema public...'
 DROP SCHEMA IF EXISTS public CASCADE;
@@ -17,9 +19,10 @@ GRANT USAGE ON SCHEMA public TO PUBLIC;
 \echo '==> [2/3] Tạo lược đồ 15 bảng (01_schema.sql)...'
 \ir 01_schema.sql
 
--- Các file bên dưới sẽ được mở khóa lần lượt khi hoàn thành T08–T16:
--- \echo '==> Tạo hàm dùng chung (02_functions.sql)...'
--- \ir 02_functions.sql
+\echo '==> Tạo hàm dùng chung (02_functions.sql)...'
+\ir 02_functions.sql
+
+-- Các file bên dưới sẽ được mở khóa lần lượt khi hoàn thành T10–T16:
 -- \echo '==> Tạo trigger nghiệp vụ (03_triggers.sql)...'
 -- \ir 03_triggers.sql
 -- \echo '==> Tạo view và procedure (04_views_procedures.sql)...'

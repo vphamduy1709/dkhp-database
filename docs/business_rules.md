@@ -1,7 +1,7 @@
 # Business rules – Hệ thống đăng ký học phần tín chỉ (IT3290E)
 
 36 ràng buộc nghiệp vụ, chia theo 9 nhóm. Cột "Cơ chế" cho biết rule được đảm bảo ở đâu trong CSDL.
-Các con số có chữ "ví dụ" cần đối chiếu quy chế trường. Rule đánh dấu ★ là điểm nhấn khi demo.
+Rule đánh dấu ★ là điểm nhấn khi demo.
 
 Mã lỗi tự định nghĩa (SQLState) dùng trong trigger: DK001 ngoài đợt, DK002 chưa đạt tiên quyết,
 DK003 vượt tín chỉ, DK004 chưa đăng ký học phần, DK005 trùng lịch, DK006 lớp đầy,
@@ -23,7 +23,7 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 | --- | --- | --- |
 | BR06 | Mỗi đợt có thời gian bắt đầu trước thời gian kết thúc | CHECK |
 | BR07 | Ba đợt của một học kỳ nối tiếp, không chồng lấn: học phần → lớp chính thức → điều chỉnh | Trigger |
-| BR08 | Giới hạn tín chỉ thỏa 0 < min ≤ max (ví dụ 12 và 24) | CHECK |
+| BR08 | Giới hạn tín chỉ thỏa 0 < min ≤ max; chốt min = 12, max = 24 mỗi kỳ | CHECK (giá trị lưu trong hoc_ky) |
 | BR09 | Mọi thao tác đăng ký, hủy, đổi chỉ thực hiện trong thời gian của đợt tương ứng | Trigger (so với fn_now()) |
 
 ## C. Mở lớp và xếp lịch
@@ -79,7 +79,7 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 | Mã | Quy tắc | Cơ chế |
 | --- | --- | --- |
 | BR33 | Chỉ nhập điểm cho sinh viên có đăng ký hiệu lực trong lớp; mỗi sinh viên một kết quả mỗi lớp | FK, UNIQUE |
-| BR34 | Điểm nằm trong thang 0–10; đạt khi ≥ ngưỡng (ví dụ 4,0) | CHECK |
+| BR34 | Điểm nằm trong thang 0–10; đạt khi điểm ≥ 4,0 | CHECK (thang điểm), hằng số ngưỡng dùng chung |
 
 ## I. Phân quyền và ngoại lệ
 
@@ -102,6 +102,8 @@ AND a.tuan_bd <= b.tuan_kt AND b.tuan_bd <= a.tuan_kt
 - Sinh viên đã đăng ký học phần nhưng không đăng ký lớp: đăng ký học phần tự hết hiệu lực khi chốt danh sách, không tính tín chỉ, không cần xử lý thêm.
 - Ở đợt đăng ký học phần, sinh viên đăng ký mọi học phần trong danh mục (BR20). PĐT thống kê số đăng ký theo học phần để quyết định mở lớp nào cho đợt chính thức (BR11).
 
-## Còn cần đối chiếu quy chế trường
+## Giá trị đã chốt (T03)
 
-- Ngưỡng điểm đạt (đang dùng 4,0) và giới hạn tín chỉ (đang dùng 12–24).
+- Điểm đạt: từ 4,0 trở lên trên thang 10. Viết ở một chỗ duy nhất (hằng số hoặc `cau_hinh`), không rải vào từng trigger.
+- Giới hạn tín chỉ mỗi kỳ: tối thiểu 12, tối đa 24, lưu trong `hoc_ky` (`tc_min`, `tc_max`).
+- Đây là giá trị nhóm tự chốt, chưa đối chiếu quy chế trường. Nếu sau này quy chế khác, chỉ cần sửa dữ liệu, không sửa trigger.

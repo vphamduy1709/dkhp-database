@@ -157,4 +157,61 @@ COMMENT ON FUNCTION fn_mon_thieu_tien_quyet(VARCHAR, VARCHAR, VARCHAR) IS
 -- =============================================================================
 -- F07 / F08: TRÙNG LỊCH (T09)
 -- =============================================================================
--- fn_giao_nhau, fn_lop_trung_lich_sv: thêm ở T09.
+
+-- fn_giao_nhau(): hai buổi học có giao nhau không (BR15, BR16, BR23).
+-- Giao nhau khi cùng thứ, giao tiết và giao tuần (đoạn đóng: chạm biên là giao).
+-- Tiết kề nhau (1-3 và 4-6) không giao. Dùng chung cho sinh viên, giảng viên, phòng.
+CREATE OR REPLACE FUNCTION fn_giao_nhau(
+    p_thu1 INTEGER, p_tiet_bd1 INTEGER, p_tiet_kt1 INTEGER, p_tuan_bd1 INTEGER, p_tuan_kt1 INTEGER,
+    p_thu2 INTEGER, p_tiet_bd2 INTEGER, p_tiet_kt2 INTEGER, p_tuan_bd2 INTEGER, p_tuan_kt2 INTEGER
+)
+RETURNS BOOLEAN
+LANGUAGE sql
+IMMUTABLE
+AS $$
+    SELECT p_thu1 = p_thu2
+       AND p_tiet_bd1 <= p_tiet_kt2 AND p_tiet_bd2 <= p_tiet_kt1
+       AND p_tuan_bd1 <= p_tuan_kt2 AND p_tuan_bd2 <= p_tuan_kt1;
+$$;
+
+COMMENT ON FUNCTION fn_giao_nhau(INTEGER, INTEGER, INTEGER, INTEGER, INTEGER,
+                                 INTEGER, INTEGER, INTEGER, INTEGER, INTEGER) IS
+    'Hai buổi học giao nhau: cùng thứ, giao tiết, giao tuần (BR15, BR16, BR23).';
+
+-- fn_lop_trung_lich_sv(): các buổi của lớp sinh viên đang học bị trùng với lớp p_ma_lop (BR23).
+-- Chỉ xét đăng ký DA_DANG_KY ở lớp MO, cùng kỳ với p_ma_lop, bỏ qua chính p_ma_lop.
+-- Mỗi dòng là một buổi đang học bị trùng (một lớp có thể ra nhiều dòng). Rỗng = không trùng.
+CREATE OR REPLACE FUNCTION fn_lop_trung_lich_sv(
+    p_ma_sv  VARCHAR,
+    p_ma_lop VARCHAR
+)
+RETURNS TABLE (
+    ma_lop_trung VARCHAR,
+    ma_hp        VARCHAR,
+    thu          SMALLINT,
+    tiet_bd      SMALLINT,
+    tiet_kt      SMALLINT,
+    tuan_bd      SMALLINT,
+    tuan_kt      SMALLINT
+)
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT DISTINCT l.ma_lop, l.ma_hp, lh.thu, lh.tiet_bd, lh.tiet_kt, lh.tuan_bd, lh.tuan_kt
+    FROM lop      moi
+    JOIN lich_hoc lh_moi ON lh_moi.ma_lop = moi.ma_lop
+    JOIN lop      l      ON l.ma_hoc_ky   = moi.ma_hoc_ky
+                        AND l.ma_lop     <> moi.ma_lop
+                        AND l.trang_thai  = 'MO'
+    JOIN dang_ky_lop dkl ON dkl.ma_lop     = l.ma_lop
+                        AND dkl.ma_sv      = p_ma_sv
+                        AND dkl.trang_thai = 'DA_DANG_KY'
+    JOIN lich_hoc lh     ON lh.ma_lop      = l.ma_lop
+    WHERE moi.ma_lop = p_ma_lop
+      AND fn_giao_nhau(lh_moi.thu, lh_moi.tiet_bd, lh_moi.tiet_kt, lh_moi.tuan_bd, lh_moi.tuan_kt,
+                       lh.thu,     lh.tiet_bd,     lh.tiet_kt,     lh.tuan_bd,     lh.tuan_kt)
+    ORDER BY l.ma_lop, lh.thu, lh.tiet_bd;
+$$;
+
+COMMENT ON FUNCTION fn_lop_trung_lich_sv(VARCHAR, VARCHAR) IS
+    'Các buổi học hiệu lực cùng kỳ của sinh viên bị trùng với lớp định đăng ký (BR23, DK005).';

@@ -189,3 +189,117 @@ END $$;
 ROLLBACK;
 
 \echo '==> T08: đạt 25/25 ca'
+
+-- =============================================================================
+-- T09: fn_giao_nhau, fn_lop_trung_lich_sv
+-- =============================================================================
+\echo '==> T09: fn_giao_nhau'
+
+DO $$
+BEGIN
+    -- Tham số: (thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt) của buổi 1 rồi buổi 2
+    ASSERT fn_giao_nhau(3, 1, 3, 1, 16,   3, 2, 4, 1, 16),
+        'T09-01 cùng thứ, giao tiết, giao tuần: mong đợi TRUE';
+    ASSERT NOT fn_giao_nhau(2, 1, 3, 1, 16,   2, 4, 6, 1, 16),
+        'T09-02 tiết kề nhau 1-3 và 4-6: mong đợi FALSE';
+    ASSERT NOT fn_giao_nhau(3, 1, 3, 1, 16,   4, 1, 3, 1, 16),
+        'T09-03 khác thứ: mong đợi FALSE';
+    ASSERT NOT fn_giao_nhau(3, 1, 3, 1, 8,    3, 1, 3, 9, 16),
+        'T09-04 tuần không giao 1-8 và 9-16: mong đợi FALSE';
+    ASSERT fn_giao_nhau(3, 1, 3, 1, 8,    3, 1, 3, 8, 16),
+        'T09-05 tuần chạm biên 1-8 và 8-16: mong đợi TRUE';
+    ASSERT fn_giao_nhau(5, 1, 6, 1, 16,   5, 2, 3, 4, 10),
+        'T09-06 buổi 2 nằm trong buổi 1: mong đợi TRUE';
+    ASSERT fn_giao_nhau(6, 7, 9, 1, 16,   6, 7, 9, 1, 16),
+        'T09-07 hai buổi trùng khít: mong đợi TRUE';
+    ASSERT fn_giao_nhau(3, 2, 4, 1, 16,   3, 1, 3, 1, 16)
+           = fn_giao_nhau(3, 1, 3, 1, 16,   3, 2, 4, 1, 16)
+       AND fn_giao_nhau(2, 4, 6, 1, 16,   2, 1, 3, 1, 16)
+           = fn_giao_nhau(2, 1, 3, 1, 16,   2, 4, 6, 1, 16),
+        'T09-08 đảo thứ tự hai buổi phải cho cùng kết quả';
+END $$;
+
+-- Hàm hỗ trợ tạm: danh sách lớp bị trùng dạng mảng đã sắp, không lặp.
+CREATE FUNCTION pg_temp.ds_trung(p_ma_sv VARCHAR, p_ma_lop VARCHAR)
+RETURNS TEXT[]
+LANGUAGE sql
+AS $$
+    SELECT COALESCE(array_agg(DISTINCT ma_lop_trung::TEXT ORDER BY ma_lop_trung::TEXT), '{}')
+    FROM fn_lop_trung_lich_sv(p_ma_sv, p_ma_lop);
+$$;
+
+\echo '==> T09: fn_lop_trung_lich_sv'
+
+DO $$
+DECLARE
+    v   TEXT[];
+    r   RECORD;
+    n   INTEGER;
+BEGIN
+    -- Trùng: IT3100-01 (T3 2-4) giao IT3090-01 (T3 1-3) của SV001
+    v := pg_temp.ds_trung('SV001', '20261-IT3100-01');
+    ASSERT v = '{20261-IT3090-01}', format('T09-09 SV001 IT3100-01: mong đợi {20261-IT3090-01}, nhận %s', v);
+
+    -- Khung giờ trả về là buổi đang học bị trùng, và chỉ buổi đó (IT3090-01 còn buổi T6 4-6 không trùng)
+    SELECT count(*) INTO n FROM fn_lop_trung_lich_sv('SV001', '20261-IT3100-01');
+    ASSERT n = 1, format('T09-10 SV001 IT3100-01: mong đợi 1 buổi trùng, nhận %s', n);
+    SELECT * INTO r FROM fn_lop_trung_lich_sv('SV001', '20261-IT3100-01');
+    ASSERT r.ma_hp = 'IT3090' AND r.thu = 3 AND r.tiet_bd = 1 AND r.tiet_kt = 3
+       AND r.tuan_bd = 1 AND r.tuan_kt = 16,
+        format('T09-11 khung giờ trùng: mong đợi IT3090 T3 tiết 1-3 tuần 1-16, nhận %s', r);
+
+    -- Lớp có 2 buổi/tuần làm lớp mới: SV002 đang học IT3100-01 (T3 2-4) -> IT3090-01 trùng buổi T3
+    v := pg_temp.ds_trung('SV002', '20261-IT3090-01');
+    ASSERT v = '{20261-IT3100-01}', format('T09-12 SV002 IT3090-01: mong đợi {20261-IT3100-01}, nhận %s', v);
+
+    -- Lớp thay thế: IT3100-02 (T6 1-3) kề IT3090-01 (T6 4-6)
+    v := pg_temp.ds_trung('SV001', '20261-IT3100-02');
+    ASSERT v = '{}', format('T09-13 SV001 IT3100-02 lớp thay thế: mong đợi {}, nhận %s', v);
+
+    -- Tiết kề nhau: IT3080-01 (T2 4-6) kề IT3011-01 (T2 1-3) của SV002
+    v := pg_temp.ds_trung('SV002', '20261-IT3080-01');
+    ASSERT v = '{}', format('T09-14 SV002 IT3080-01 kề tiết: mong đợi {}, nhận %s', v);
+
+    -- Tiết kề nhau: IT4015-01 (T6 7-9) kề IT3090-01 (T6 4-6) của SV001
+    v := pg_temp.ds_trung('SV001', '20261-IT4015-01');
+    ASSERT v = '{}', format('T09-15 SV001 IT4015-01 kề tiết: mong đợi {}, nhận %s', v);
+
+    -- Khác kỳ: SV006 còn 20252-IT3011-01 (T3 1-3) ở DA_DANG_KY nhưng không cùng kỳ 20261
+    v := pg_temp.ds_trung('SV006', '20261-IT3100-01');
+    ASSERT v = '{}', format('T09-16 SV006 IT3100-01 khác kỳ: mong đợi {}, nhận %s', v);
+
+    -- Bỏ qua chính lớp đang xét: SV001 đang học IT3090-01
+    v := pg_temp.ds_trung('SV001', '20261-IT3090-01');
+    ASSERT v = '{}', format('T09-17 SV001 IT3090-01 chính nó: mong đợi {}, nhận %s', v);
+
+    -- Sinh viên chưa có lớp nào trong kỳ
+    v := pg_temp.ds_trung('SV009', '20261-IT3100-01');
+    ASSERT v = '{}', format('T09-18 SV009 chưa có lớp: mong đợi {}, nhận %s', v);
+END $$;
+
+-- Đăng ký đã hủy không tính: SV001 hủy IT3090-01 thì IT3100-01 hết trùng.
+-- Đồng hồ đặt vào đợt điều chỉnh để các trigger đợt (T13) sau này vẫn cho hủy.
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-25 09:00:00' WHERE khoa = 'ngay_he_thong';
+UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01';
+DO $$
+DECLARE
+    v TEXT[] := pg_temp.ds_trung('SV001', '20261-IT3100-01');
+BEGIN
+    ASSERT v = '{}', format('T09-19 SV001 đã hủy IT3090-01: mong đợi {}, nhận %s', v);
+END $$;
+ROLLBACK;
+
+-- Lớp đã hủy không tính: IT3090-01 chuyển DA_HUY thì IT3100-01 hết trùng.
+BEGIN;
+UPDATE lop SET trang_thai = 'DA_HUY' WHERE ma_lop = '20261-IT3090-01';
+DO $$
+DECLARE
+    v TEXT[] := pg_temp.ds_trung('SV001', '20261-IT3100-01');
+BEGIN
+    ASSERT v = '{}', format('T09-20 lớp IT3090-01 đã hủy: mong đợi {}, nhận %s', v);
+END $$;
+ROLLBACK;
+
+\echo '==> T09: đạt 20/20 ca'

@@ -36,7 +36,6 @@ COMMENT ON FUNCTION fn_now() IS
 ALTER TABLE dang_ky_hoc_phan ALTER COLUMN thoi_diem SET DEFAULT fn_now();
 ALTER TABLE dang_ky_lop      ALTER COLUMN thoi_diem SET DEFAULT fn_now();
 ALTER TABLE ket_qua          ALTER COLUMN ngay_nhap SET DEFAULT fn_now();
-ALTER TABLE ngoai_le         ALTER COLUMN thoi_diem SET DEFAULT fn_now();
 
 -- fn_diem_dat(): ngưỡng điểm đạt trên thang 10 (BR34, T03).
 -- Thiếu cấu hình thì báo lỗi, không tự đặt giá trị mặc định ở đây.

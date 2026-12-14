@@ -2,7 +2,7 @@
 -- 06_seed.sql
 -- Dữ liệu mẫu cho Hệ thống đăng ký học phần tín chỉ (IT3290E) - T07
 -- =============================================================================
--- Dữ liệu được thiết kế tuân thủ toàn bộ 36 business rules và phục vụ đủ các
+-- Dữ liệu được thiết kế tuân thủ toàn bộ 35 business rules và phục vụ đủ các
 -- ca kiểm thử / demo (T08–T31):
 --   - 3 học kỳ đã chốt (20242, 20251, 20252) có đầy đủ kết quả để thử tiên quyết:
 --       * SV001: đạt đủ tiên quyết, học song hành IT3090 + IT3290 ở kỳ 20261.
@@ -11,7 +11,7 @@
 --       * SV009: trượt IT3011 (3.5) kỳ 20252 -> thiếu tiên quyết cho IT3080/IT3090 (DK002).
 --       * SV008: học lại cải thiện MI1141 từ 8.0 lên 9.5 (BR17), đã đạt IT3090 -> đủ SONG_HANH cho IT3290.
 --   - Học kỳ hiện tại 20261 (da_chot = FALSE, đồng hồ đang ở đợt LOP_CHINH_THUC):
---       * SV004: đã đăng ký 22/24 tín chỉ -> thêm IT1110 (4 TC, học lại) ra 26/24, thêm môn 3 TC ra 25/24 (DK003).
+--       * SV004: đã đăng ký 22/24 tín chỉ -> thêm học phần 3 TC sẽ vượt hạn mức (DK003).
 --       * IT4500: có 4 SV đăng ký học phần nhưng chưa mở lớp -> thử BR20 & thống kê nhu cầu.
 --       * 20261-IT3170-01: si_so_toi_da = 3, hiện có 2 SV (SV001, SV004) -> còn 1 chỗ cuối;
 --         SV005 và SV006 đều đã ĐKHP IT3170 và trống lịch T4 1-3 -> sẵn sàng demo tranh chấp 2 terminal.

@@ -16,7 +16,7 @@ DROP SCHEMA IF EXISTS public CASCADE;
 CREATE SCHEMA public;
 GRANT USAGE ON SCHEMA public TO PUBLIC;
 
-\echo '==> [2/3] Tạo lược đồ 15 bảng (01_schema.sql)...'
+\echo '==> [2/3] Tạo lược đồ 14 bảng (01_schema.sql)...'
 \ir 01_schema.sql
 
 \echo '==> Tạo hàm dùng chung (02_functions.sql)...'

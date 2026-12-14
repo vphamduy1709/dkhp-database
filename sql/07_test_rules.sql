@@ -68,9 +68,9 @@ BEGIN
     FROM information_schema.columns
     WHERE table_schema = 'public'
       AND (table_name, column_name) IN (('dang_ky_hoc_phan', 'thoi_diem'), ('dang_ky_lop', 'thoi_diem'),
-                                        ('ket_qua', 'ngay_nhap'),          ('ngoai_le', 'thoi_diem'))
+                                        ('ket_qua', 'ngay_nhap'))
       AND column_default = 'fn_now()';
-    ASSERT n = 4, format('T08-26 default fn_now(): mong đợi 4 cột, nhận %s', n);
+    ASSERT n = 3, format('T08-26 default fn_now(): mong đợi 3 cột, nhận %s', n);
 END $$;
 
 \echo '==> T08: fn_tong_tin_chi'

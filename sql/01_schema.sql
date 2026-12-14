@@ -1,7 +1,7 @@
 -- =============================================================================
 -- 01_schema.sql
 -- Hệ thống đăng ký học phần tín chỉ (IT3290E)
--- Gồm 15 bảng chuẩn hóa 3NF (T05 & T06)
+-- Gồm 14 bảng chuẩn hóa 3NF (T05 & T06)
 -- =============================================================================
 -- Ghi chú thiết kế:
 -- - Không lưu thuộc tính dẫn xuất (gpa của sinh_vien, si_so_hien_tai của lop).
@@ -272,33 +272,3 @@ CREATE TABLE cau_hinh (
     cap_nhat_luc TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
     CONSTRAINT chk_cau_hinh_khoa CHECK (length(trim(khoa)) > 0)
 );
-
--- 15. Bảng ngoại lệ do PĐT cấp (BR36 - backlog T34)
--- Mọi ngoại lệ phải có người duyệt, thời điểm và lý do.
-CREATE TABLE ngoai_le (
-    id              BIGSERIAL    PRIMARY KEY,
-    ma_sv           VARCHAR(20)  NOT NULL
-                    REFERENCES sinh_vien (ma_sv)
-                    ON UPDATE CASCADE
-                    ON DELETE RESTRICT,
-    ma_hoc_ky       VARCHAR(20)  NOT NULL
-                    REFERENCES hoc_ky (ma_hoc_ky)
-                    ON UPDATE CASCADE
-                    ON DELETE RESTRICT,
-    ma_hp           VARCHAR(20)
-                    REFERENCES hoc_phan (ma_hp)
-                    ON UPDATE CASCADE
-                    ON DELETE RESTRICT,
-    loai            VARCHAR(30)  NOT NULL,
-    gia_tri_bo_sung INTEGER,
-    nguoi_duyet     VARCHAR(100) NOT NULL,
-    thoi_diem       TIMESTAMP    NOT NULL DEFAULT CURRENT_TIMESTAMP,
-    ly_do           TEXT         NOT NULL,
-    CONSTRAINT chk_nl_loai        CHECK (loai IN ('VUOT_TIEN_QUYET', 'VUOT_TIN_CHI', 'DIEU_CHINH_SAU_CHOT')),
-    CONSTRAINT chk_nl_gia_tri     CHECK (gia_tri_bo_sung IS NULL OR gia_tri_bo_sung > 0),
-    CONSTRAINT chk_nl_nguoi_duyet CHECK (length(trim(nguoi_duyet)) > 0),
-    CONSTRAINT chk_nl_ly_do       CHECK (length(trim(ly_do)) > 0),
-    CONSTRAINT chk_nl_hp_bat_buoc CHECK (loai <> 'VUOT_TIEN_QUYET' OR ma_hp IS NOT NULL)
-);
-
-CREATE INDEX idx_ngoai_le_sv_hk ON ngoai_le (ma_sv, ma_hoc_ky);

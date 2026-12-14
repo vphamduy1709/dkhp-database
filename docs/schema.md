@@ -1,6 +1,6 @@
 # Tài liệu chi tiết lược đồ CSDL (`01_schema.sql`)
 
-Tài liệu mô tả đầy đủ **15 bảng** chuẩn hóa **3NF** của hệ thống đăng ký học phần tín chỉ (IT3290E), nguồn từ [01_schema.sql](../sql/01_schema.sql), [erd.drawio](erd.drawio) và [business_rules.md](business_rules.md). Hàm dùng chung trong [02_functions.sql](../sql/02_functions.sql) được tóm tắt ở Mục 4.
+Tài liệu mô tả đầy đủ **14 bảng** chuẩn hóa **3NF** của hệ thống đăng ký học phần tín chỉ (IT3290E), nguồn từ [01_schema.sql](file:///Users/phamduyvu/Desktop/dkhp-database/sql/01_schema.sql), [erd.drawio](file:///Users/phamduyvu/Desktop/dkhp-database/docs/erd.drawio) và [business_rules.md](file:///Users/phamduyvu/Desktop/dkhp-database/docs/business_rules.md).
 
 ---
 
@@ -10,7 +10,7 @@ Tài liệu mô tả đầy đủ **15 bảng** chuẩn hóa **3NF** của hệ 
 - **Chuẩn 3NF:** Không lưu thuộc tính dẫn xuất (`gpa` của `sinh_vien` tính từ `ket_qua`; `si_so_hien_tai` của `lop` đếm từ `dang_ky_lop`).
 - **Giữ lịch sử, không xóa (BR28):** Hủy đăng ký học phần hoặc hủy lớp là thao tác `UPDATE trang_thai = 'DA_HUY'`, không dùng `DELETE`. Khi triển khai phân quyền (`05_roles.sql`), tài khoản ứng dụng `dkhp_app` không có quyền `DELETE`.
 - **UNIQUE có điều kiện (Partial Unique Index):** Dùng trên `dang_ky_hoc_phan` và `dang_ky_lop` với điều kiện `WHERE trang_thai = 'DA_DANG_KY'` để vừa chặn đăng ký trùng hiệu lực (`23505`), vừa giữ được lịch sử `DA_HUY` và cho phép đăng ký lại.
-- **Thời gian:** Toàn bộ mốc thời gian dùng `TIMESTAMP` (không múi giờ) để chạy đồng nhất trên mọi máy. `01_schema.sql` khai báo `DEFAULT CURRENT_TIMESTAMP`; `02_functions.sql` đổi mặc định của `dang_ky_hoc_phan.thoi_diem`, `dang_ky_lop.thoi_diem`, `ket_qua.ngay_nhap`, `ngoai_le.thoi_diem` sang `fn_now()` (đồng hồ hệ thống). `cau_hinh.cap_nhat_luc` giữ giờ thật.
+- **Thời gian:** Toàn bộ mốc thời gian dùng `TIMESTAMP` (không múi giờ) để chạy đồng nhất trên mọi máy.
 
 ### 1.2. Cơ chế lan truyền khóa ngoại toàn hệ thống
 Tất cả khóa ngoại (`FOREIGN KEY`) trong `01_schema.sql` đều khai báo thống nhất:
@@ -44,14 +44,13 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
   dang_ky_hoc_phan  ──► sinh_vien, hoc_phan, hoc_ky
   dang_ky_lop       ──► sinh_vien, lop
   ket_qua           ──► sinh_vien, lop
-  ngoai_le          ──► sinh_vien, hoc_ky, hoc_phan (nullable)
 ```
 
-> **Thứ tự an toàn khi xóa dữ liệu thủ công (nếu không dùng `DROP SCHEMA`):** Xóa **Tầng 2** (`ket_qua`, `dang_ky_lop`, `dang_ky_hoc_phan`, `lich_hoc`, `ngoai_le`) → **Tầng 1** (`lop`, `dot_dang_ky`, `tien_quyet`, `sinh_vien`) → **Tầng 0** (`nganh`, `giang_vien`, `phong`, `hoc_phan`, `hoc_ky`, `cau_hinh`).
+> **Thứ tự an toàn khi xóa dữ liệu thủ công (nếu không dùng `DROP SCHEMA`):** Xóa **Tầng 2** (`ket_qua`, `dang_ky_lop`, `dang_ky_hoc_phan`, `lich_hoc`) → **Tầng 1** (`lop`, `dot_dang_ky`, `tien_quyet`, `sinh_vien`) → **Tầng 0** (`nganh`, `giang_vien`, `phong`, `hoc_phan`, `hoc_ky`, `cau_hinh`).
 
 ---
 
-## 2. Chi tiết từng bảng (15 bảng)
+## 2. Chi tiết từng bảng (14 bảng)
 
 ---
 
@@ -90,9 +89,9 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
   - **Phụ thuộc bảng khác:** `nganh(ma_nganh)`.
     - Đổi `sinh_vien.ma_nganh` sang mã không tồn tại trong `nganh` → lỗi `23503`.
     - Nếu `nganh.ma_nganh` thay đổi → `sinh_vien.ma_nganh` tự động đổi theo (`CASCADE`).
-  - **Bảng khác phụ thuộc vào `sinh_vien`:** `dang_ky_hoc_phan(ma_sv)`, `dang_ky_lop(ma_sv)`, `ket_qua(ma_sv)`, `ngoai_le(ma_sv)`.
-    - `UPDATE sinh_vien.ma_sv` → tự động cập nhật `ma_sv` ở cả 4 bảng con trên (`ON UPDATE CASCADE`).
-    - `DELETE` sinh viên → **bị chặn (`23503`)** nếu sinh viên đã có bất kỳ bản ghi nào trong `dang_ky_hoc_phan`, `dang_ky_lop`, `ket_qua` hoặc `ngoai_le` (`ON DELETE RESTRICT`).
+  - **Bảng khác phụ thuộc vào `sinh_vien`:** `dang_ky_hoc_phan(ma_sv)`, `dang_ky_lop(ma_sv)`, `ket_qua(ma_sv)`.
+    - `UPDATE sinh_vien.ma_sv` → tự động cập nhật `ma_sv` ở cả 3 bảng con trên (`ON UPDATE CASCADE`).
+    - `DELETE` sinh viên → **bị chặn (`23503`)** nếu sinh viên đã có bất kỳ bản ghi nào trong `dang_ky_hoc_phan`, `dang_ky_lop` hoặc `ket_qua` (`ON DELETE RESTRICT`).
 
 ---
 
@@ -146,9 +145,9 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 
 - **Phụ thuộc UPDATE & DELETE:**
   - **Phụ thuộc bảng khác:** Không có.
-  - **Bảng khác phụ thuộc vào `hoc_phan`:** `tien_quyet(ma_hp)`, `tien_quyet(ma_hp_tien_quyet)`, `lop(ma_hp)`, `dang_ky_hoc_phan(ma_hp)`, `ngoai_le(ma_hp)`.
-    - `UPDATE hoc_phan.ma_hp` → tự động lan truyền `CASCADE` đến cả 5 cột FK ở 4 bảng trên.
-    - `DELETE` học phần → **bị chặn (`23503`)** nếu học phần đang xuất hiện trong bất kỳ ràng buộc tiên quyết nào (kể cả vai trò môn chính lẫn môn điều kiện), hoặc đã mở lớp (`lop`), có đăng ký học phần (`dang_ky_hoc_phan`), hay có ngoại lệ (`ngoai_le`).
+  - **Bảng khác phụ thuộc vào `hoc_phan`:** `tien_quyet(ma_hp)`, `tien_quyet(ma_hp_tien_quyet)`, `lop(ma_hp)`, `dang_ky_hoc_phan(ma_hp)`.
+    - `UPDATE hoc_phan.ma_hp` → tự động lan truyền `CASCADE` đến cả 4 cột FK ở 3 bảng trên.
+    - `DELETE` học phần → **bị chặn (`23503`)** nếu học phần đang xuất hiện trong bất kỳ ràng buộc tiên quyết nào (kể cả vai trò môn chính lẫn môn điều kiện), hoặc đã mở lớp (`lop`), hay có đăng ký học phần (`dang_ky_hoc_phan`).
 
 ---
 
@@ -195,9 +194,9 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 - **Phụ thuộc UPDATE & DELETE:**
   - **Phụ thuộc bảng khác:** Không có.
   - **Ràng buộc UPDATE nội bộ:** Cập nhật `ngay_bd >= ngay_kt` hoặc `tc_min <= 0` hoặc `tc_min > tc_max` → lỗi `23514`. Đổi `da_chot = TRUE` (qua `sp_chot_danh_sach`) sẽ kích hoạt chặn sinh viên sửa đăng ký ở trigger T15 (`DK009`).
-  - **Bảng khác phụ thuộc vào `hoc_ky`:** `dot_dang_ky(ma_hoc_ky)`, `lop(ma_hoc_ky)`, `dang_ky_hoc_phan(ma_hoc_ky)`, `ngoai_le(ma_hoc_ky)`.
-    - `UPDATE hoc_ky.ma_hoc_ky` → tự động cập nhật `ma_hoc_ky` ở cả 4 bảng con (`ON UPDATE CASCADE`).
-    - `DELETE` học kỳ → **bị chặn (`23503`)** nếu học kỳ đã có đợt đăng ký, lớp mở, đăng ký học phần hoặc ngoại lệ (`ON DELETE RESTRICT`).
+  - **Bảng khác phụ thuộc vào `hoc_ky`:** `dot_dang_ky(ma_hoc_ky)`, `lop(ma_hoc_ky)`, `dang_ky_hoc_phan(ma_hoc_ky)`.
+    - `UPDATE hoc_ky.ma_hoc_ky` → tự động cập nhật `ma_hoc_ky` ở cả 3 bảng con (`ON UPDATE CASCADE`).
+    - `DELETE` học kỳ → **bị chặn (`23503`)** nếu học kỳ đã có đợt đăng ký, lớp mở hoặc đăng ký học phần (`ON DELETE RESTRICT`).
 
 ---
 
@@ -355,7 +354,7 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 
 ---
 
-### Nhóm 5: Hỗ trợ (2 bảng)
+### Nhóm 5: Hỗ trợ (1 bảng)
 
 #### 14. `cau_hinh` — Cấu hình hệ thống
 - **Loại:** Bảng hỗ trợ key–value (bảng gốc Tầng 0).
@@ -377,44 +376,17 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 
 ---
 
-#### 15. `ngoai_le` — Ngoại lệ do PĐT cấp (BR36 – Backlog T34)
-- **Loại:** Bảng hỗ trợ ghi nhận ngoại lệ & kiểm toán (Tầng 2).
-- **Business Rules:** BR36 (mọi ngoại lệ phải có người duyệt, thời điểm, lý do).
-
-| Cột | Kiểu | Null | Mặc định | Khóa / Index | Ràng buộc `CHECK` & Ý nghĩa |
-| --- | --- | --- | --- | --- | --- |
-| `id` | `BIGSERIAL` | `NOT NULL` | tự tăng | **PK** | Khóa chính tự tăng. |
-| `ma_sv` | `VARCHAR(20)` | `NOT NULL` | – | **FK**, `idx_ngoai_le_sv_hk` (1/2) | Tham chiếu `sinh_vien(ma_sv)`. |
-| `ma_hoc_ky` | `VARCHAR(20)` | `NOT NULL` | – | **FK**, `idx_ngoai_le_sv_hk` (2/2) | Tham chiếu `hoc_ky(ma_hoc_ky)`. |
-| `ma_hp` | `VARCHAR(20)` | `NULL` | – | **FK** | Tham chiếu `hoc_phan(ma_hp)`. Có thể `NULL` khi `loai = 'VUOT_TIN_CHI'`, bắt buộc `NOT NULL` khi `loai = 'VUOT_TIEN_QUYET'`. |
-| `loai` | `VARCHAR(30)` | `NOT NULL` | – | – | `chk_nl_loai`: `loai IN ('VUOT_TIEN_QUYET', 'VUOT_TIN_CHI', 'DIEU_CHINH_SAU_CHOT')`. |
-| `gia_tri_bo_sung` | `INTEGER` | `NULL` | – | – | `chk_nl_gia_tri`: `IS NULL OR gia_tri_bo_sung > 0` (số tín chỉ cấp thêm nếu vượt tín chỉ). |
-| `nguoi_duyet` | `VARCHAR(100)` | `NOT NULL` | – | – | `chk_nl_nguoi_duyet`: `length(trim(nguoi_duyet)) > 0`. |
-| `thoi_diem` | `TIMESTAMP` | `NOT NULL` | `CURRENT_TIMESTAMP` | – | Thời điểm PĐT duyệt ngoại lệ. |
-| `ly_do` | `TEXT` | `NOT NULL` | – | – | `chk_nl_ly_do`: `length(trim(ly_do)) > 0`. |
-
-- **Ràng buộc cấp bảng:**
-  - `chk_nl_hp_bat_buoc`: `CHECK (loai <> 'VUOT_TIEN_QUYET' OR ma_hp IS NOT NULL)`.
-- **Phụ thuộc UPDATE & DELETE:**
-  - **Phụ thuộc bảng khác:** `sinh_vien(ma_sv)`, `hoc_ky(ma_hoc_ky)`, `hoc_phan(ma_hp)`.
-    - Đổi mã ở bất kỳ bảng cha nào → tự cập nhật tương ứng ở `ngoai_le` (`CASCADE`).
-    - Nếu `ngoai_le.ma_hp` đang giữ giá trị khác `NULL`, việc `DELETE` học phần tương ứng ở `hoc_phan` sẽ **bị chặn (`23503`)** (`RESTRICT`).
-  - **Ràng buộc UPDATE nội bộ:** Nếu đổi `loai = 'VUOT_TIEN_QUYET'` mà để `ma_hp IS NULL`, hoặc đặt `gia_tri_bo_sung <= 0`, hoặc xóa trắng `nguoi_duyet`/`ly_do` → **lỗi `23514`**.
-  - **Bảng khác phụ thuộc vào `ngoai_le`:** Không có FK trỏ vào `ngoai_le`. Tuy nhiên đây là bảng lưu vết kiểm toán (audit), về nguyên tắc không xóa bản ghi.
-
----
-
 ## 3. Ma trận tra cứu nhanh phụ thuộc UPDATE / DELETE
 
 | Bảng | Tham chiếu tới (FK đi) | Bị tham chiếu bởi (FK đến) | `UPDATE` PK của bảng này | `DELETE` dòng của bảng này |
 | --- | --- | --- | --- | --- |
 | `nganh` | – | `sinh_vien` | `CASCADE` sang `sinh_vien` | Chặn (`23503`) nếu còn `sinh_vien` |
-| `sinh_vien` | `nganh` | `dang_ky_hoc_phan`, `dang_ky_lop`, `ket_qua`, `ngoai_le` | `CASCADE` sang 4 bảng con | Chặn (`23503`) nếu còn dữ liệu ở 4 bảng con |
+| `sinh_vien` | `nganh` | `dang_ky_hoc_phan`, `dang_ky_lop`, `ket_qua` | `CASCADE` sang 3 bảng con | Chặn (`23503`) nếu còn dữ liệu ở 3 bảng con |
 | `giang_vien` | – | `lop` | `CASCADE` sang `lop` | Chặn (`23503`) nếu còn `lop` |
 | `phong` | – | `lich_hoc` | `CASCADE` sang `lich_hoc` | Chặn (`23503`) nếu còn `lich_hoc` |
-| `hoc_phan` | – | `tien_quyet` (x2), `lop`, `dang_ky_hoc_phan`, `ngoai_le` | `CASCADE` sang 5 cột FK | Chặn (`23503`) nếu còn tham chiếu ở 4 bảng con |
+| `hoc_phan` | – | `tien_quyet` (x2), `lop`, `dang_ky_hoc_phan` | `CASCADE` sang 4 cột FK | Chặn (`23503`) nếu còn tham chiếu ở 3 bảng con |
 | `tien_quyet` | `hoc_phan` (x2) | – | Không ảnh hưởng bảng khác | Xóa được trực tiếp (không bị FK chặn) |
-| `hoc_ky` | – | `dot_dang_ky`, `lop`, `dang_ky_hoc_phan`, `ngoai_le` | `CASCADE` sang 4 bảng con | Chặn (`23503`) nếu còn dữ liệu ở 4 bảng con |
+| `hoc_ky` | – | `dot_dang_ky`, `lop`, `dang_ky_hoc_phan` | `CASCADE` sang 3 bảng con | Chặn (`23503`) nếu còn dữ liệu ở 3 bảng con |
 | `dot_dang_ky` | `hoc_ky` | – | Không ảnh hưởng FK khác | Xóa được ở mức FK (nhưng ảnh hưởng BR09) |
 | `lop` | `hoc_phan`, `hoc_ky`, `giang_vien` | `lich_hoc`, `dang_ky_lop`, `ket_qua` | `CASCADE` sang 3 bảng con | Chặn (`23503`) nếu còn lịch, đăng ký hoặc điểm; nghiệp vụ chỉ `UPDATE trang_thai = 'DA_HUY'` |
 | `lich_hoc` | `lop`, `phong` | – | Không ảnh hưởng FK khác | Xóa được trực tiếp (không bị FK chặn) |
@@ -422,24 +394,3 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 | `dang_ky_lop` | `sinh_vien`, `lop` | – | Không ảnh hưởng FK khác; `UPDATE trang_thai` chịu `uq_dkl_hieu_luc` | Nghiệp vụ **không xóa** (BR28), chỉ `UPDATE trang_thai = 'DA_HUY'` |
 | `ket_qua` | `sinh_vien`, `lop` | – | Không ảnh hưởng FK khác | Xóa được ở mức FK (nhưng ảnh hưởng BR18 & GPA) |
 | `cau_hinh` | – | – | Ảnh hưởng trực tiếp `fn_now()` và ngưỡng đạt BR34 | Không nên xóa 2 khóa cấu hình hệ thống |
-| `ngoai_le` | `sinh_vien`, `hoc_ky`, `hoc_phan` | – | Chịu `chk_nl_hp_bat_buoc` khi đổi `loai`/`ma_hp` | Xóa được ở mức FK, nhưng là dữ liệu lưu vết BR36 |
-
----
-
-## 4. Hàm dùng chung (`02_functions.sql`)
-
-Hàm chỉ trả dữ liệu, không ném mã DK; trigger (T10–T15) gọi hàm rồi mới `RAISE EXCEPTION ... USING ERRCODE = 'DKxxx'`.
-
-| Hàm | Trả về | Đọc bảng | Rule | Task |
-| --- | --- | --- | --- | --- |
-| `fn_now()` | `TIMESTAMP`: `cau_hinh.ngay_he_thong`, thiếu khóa thì giờ thật | `cau_hinh` | BR09 | T08 |
-| `fn_diem_dat()` | `NUMERIC`: `cau_hinh.diem_dat`, thiếu khóa thì lỗi `P0002` | `cau_hinh` | BR34 | T08 |
-| `fn_tong_tin_chi(ma_sv, ma_hoc_ky, theo_lop DEFAULT FALSE)` | `INTEGER`: tổng tín chỉ hiệu lực trong kỳ, theo đăng ký học phần hoặc theo lớp `MO` | `dang_ky_hoc_phan`, `dang_ky_lop`, `lop`, `hoc_phan` | BR19, BR26 | T08 |
-| `fn_mon_thieu_tien_quyet(ma_sv, ma_hp, ma_hoc_ky)` | `TABLE(ma_hp_thieu, ten_hp, loai)`: điều kiện trực tiếp chưa thỏa; rỗng là đủ | `tien_quyet`, `ket_qua`, `lop`, `dang_ky_hoc_phan`, `dang_ky_lop` | BR18, BR26 | T08 |
-| `fn_giao_nhau(thu1, tiet_bd1, tiet_kt1, tuan_bd1, tuan_kt1, thu2, …)` | `BOOLEAN`: hai buổi cùng thứ, giao tiết, giao tuần | – | BR15, BR16, BR23 | T09 |
-| `fn_lop_trung_lich_sv(ma_sv, ma_lop)` | `TABLE(ma_lop_trung, ma_hp, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt)`: buổi đang học cùng kỳ bị trùng; rỗng là không trùng | `lop`, `lich_hoc`, `dang_ky_lop` | BR23 | T09 |
-| `fn_xung_dot_xep_lich(ma_lop)` | `TABLE(loai, ma_lop_kia, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt, ma_phong, chi_tiet)`: xung đột `PHONG` / `GIANG_VIEN` / `SUC_CHUA` của lớp, so với lớp `MO` cùng kỳ; rỗng là hợp lệ | `lop`, `lich_hoc`, `phong` | BR14, BR15, BR16 | T12 |
-
-Ngoài ra `02_functions.sql` đổi mặc định của 4 cột thời gian nghiệp vụ sang `fn_now()` (xem Mục 1.1).
-
-Trigger dùng các hàm trên nằm trong `03_triggers.sql`. T12: `trg_lich_hoc_xep_lich` (thêm/sửa buổi), `trg_lop_xep_lich` (đổi giảng viên, sĩ số tối đa, kỳ, mở lại lớp), `trg_phong_suc_chua` (giảm sức chứa); cả ba báo `DK008` với `DETAIL` là loại xung đột.

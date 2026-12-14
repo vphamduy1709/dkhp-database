@@ -43,15 +43,15 @@ Nguyên tắc: chuẩn hóa 3NF; không lưu sĩ số hiện tại trong `lop` (
 
 | Chủ đề | Quy tắc | Cơ chế |
 | --- | --- | --- |
-| Tiên quyết | 2 loại, không tạo vòng; đạt môn hoặc đang học cùng kỳ (song hành) | CHECK, trigger WITH RECURSIVE (BR03, BR18) |
-| Tín chỉ | min ≤ tổng ≤ max mỗi kỳ; dưới min chỉ cảnh báo | Trigger (BR19, BR30) |
-| Trùng lịch | Cùng thứ, giao tiết, giao tuần; áp dụng cho sinh viên, giảng viên, phòng | Trigger + `fn_giao_nhau` (BR15, BR16, BR23) |
+| Tiên quyết | 2 loại, không tạo vòng; đạt môn hoặc đang học cùng kỳ (song hành) | CHECK, trigger WITH RECURSIVE, `fn_mon_thieu_tien_quyet` (BR03, BR18) |
+| Tín chỉ | min ≤ tổng ≤ max mỗi kỳ; dưới min chỉ cảnh báo | Trigger + `fn_tong_tin_chi` (BR19, BR30) |
+| Trùng lịch | Cùng thứ, giao tiết, giao tuần; áp dụng cho sinh viên, giảng viên, phòng | Trigger + `fn_giao_nhau`, `fn_lop_trung_lich_sv` (BR15, BR16, BR23) |
 | Sĩ số | Lớp đầy thì từ chối, không chờ | Trigger + FOR UPDATE (BR24) |
 | Chỗ cuối | Hai người giành, chỉ một thành công | Transaction, khóa dòng `lop` (BR25) |
 | Đợt | Chỉ thao tác trong đợt tương ứng | Trigger với `fn_now()` (BR09) |
 | Đổi lớp | Hủy cũ và đăng ký mới cùng thành công hoặc giữ nguyên | Transaction (BR29) |
-| Chốt | Hủy lớp thiếu sĩ số; sau chốt SV không tự sửa | Procedure `sp_chot_danh_sach` (BR31, BR32) |
-| Phân quyền | `dkhp_app` không có DELETE; view theo vai trò | GRANT/REVOKE (BR28, BR35) |
+| Chốt | Hủy lớp thiếu sĩ số; sau chốt SV không tự sửa, PĐT vẫn sửa được | Procedure `sp_chot_danh_sach`; trigger DK009 bỏ qua phiên có `app.vai_tro = 'PDT'` (BR31, BR32) |
+| Phân quyền | `dkhp_app` không có DELETE; mỗi vai trò chỉ thấy dữ liệu của mình | GRANT/REVOKE (BR28); ứng dụng lọc theo mã đăng nhập (BR35) |
 
 ## 6. Mã lỗi
 
@@ -77,11 +77,21 @@ Trigger báo bằng `RAISE EXCEPTION ... USING ERRCODE`; ứng dụng đọc `ge
 - Sinh viên: đăng ký/hủy học phần, tra cứu lớp (lọc, phân trang), đăng ký/hủy/đổi lớp, TKB tuần, lịch sử, điểm và GPA.
 - PĐT: CRUD học phần, tiên quyết, lớp, lịch; thống kê nhu cầu; chốt danh sách; đặt ngày hệ thống.
 - Giảng viên: lớp được phân công, danh sách sinh viên, nhập/sửa điểm.
-- Quy tắc code: SQL chỉ trong `*Dao`, không `System.out` trong `*Dao`; mọi giá trị người dùng qua `?`; try-with-resources; kết nối bằng `dkhp_app`, mật khẩu trong `db.properties`.
+- Quy tắc code: SQL chỉ trong `*Dao`, không `System.out` trong `*Dao`; mọi giá trị người dùng qua `?`; try-with-resources; kết nối bằng `dkhp_app`, mật khẩu trong `db.properties` (đã nằm trong `.gitignore`).
+- Thao tác của PĐT chạy trong giao dịch có `SET LOCAL app.vai_tro = 'PDT'`; sinh viên và giảng viên không đặt biến này.
 
 ## 8. Tiêu chí nghiệm thu (demo)
 
 - Chạy `reset.sql` dựng lại CSDL trong dưới 1 phút trên cả 2 máy; `07_test_rules.sql` mỗi rule một ca đúng, một ca sai, không lỗi lạ.
-- Demo 8 bước chạy liền: đợt chồng lấn bị chặn; vòng tiên quyết bị chặn; thiếu tiên quyết (DK002) và vượt tín chỉ (DK003); trùng phòng/giảng viên (DK008); trùng lịch có gợi ý lớp khác (DK005); hai terminal giành chỗ cuối (một người DK006); đổi lớp thất bại giữ lớp cũ; chốt rồi sửa bị DK009; điểm 11 bị CHECK.
+- Demo 9 bước chạy liền:
+  1. Đợt chồng lấn bị chặn (BR07).
+  2. Vòng tiên quyết bị chặn (BR03).
+  3. Thiếu tiên quyết (DK002) và vượt tín chỉ (DK003).
+  4. Trùng phòng/giảng viên (DK008).
+  5. Trùng lịch có gợi ý lớp khác (DK005).
+  6. Hai terminal giành chỗ cuối (một người DK006).
+  7. Đổi lớp thất bại giữ lớp cũ.
+  8. Chốt rồi sinh viên sửa bị DK009.
+  9. Điểm 11 bị CHECK (23514).
 - SQL injection `x' OR '1'='1` ở ô tìm kiếm trả 0 dòng.
 - Mỗi thành viên giải thích được ít nhất 2 trigger do người kia viết.

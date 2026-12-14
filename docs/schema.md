@@ -1,6 +1,6 @@
 # Tài liệu chi tiết lược đồ CSDL (`01_schema.sql`)
 
-Tài liệu mô tả đầy đủ **15 bảng** chuẩn hóa **3NF** của hệ thống đăng ký học phần tín chỉ (IT3290E), nguồn từ [01_schema.sql](file:///Users/phamduyvu/Desktop/dkhp-database/sql/01_schema.sql), [erd.drawio](file:///Users/phamduyvu/Desktop/dkhp-database/docs/erd.drawio) và [business_rules.md](file:///Users/phamduyvu/Desktop/dkhp-database/docs/business_rules.md).
+Tài liệu mô tả đầy đủ **15 bảng** chuẩn hóa **3NF** của hệ thống đăng ký học phần tín chỉ (IT3290E), nguồn từ [01_schema.sql](../sql/01_schema.sql), [erd.drawio](erd.drawio) và [business_rules.md](business_rules.md). Hàm dùng chung trong [02_functions.sql](../sql/02_functions.sql) được tóm tắt ở Mục 4.
 
 ---
 
@@ -10,7 +10,7 @@ Tài liệu mô tả đầy đủ **15 bảng** chuẩn hóa **3NF** của hệ 
 - **Chuẩn 3NF:** Không lưu thuộc tính dẫn xuất (`gpa` của `sinh_vien` tính từ `ket_qua`; `si_so_hien_tai` của `lop` đếm từ `dang_ky_lop`).
 - **Giữ lịch sử, không xóa (BR28):** Hủy đăng ký học phần hoặc hủy lớp là thao tác `UPDATE trang_thai = 'DA_HUY'`, không dùng `DELETE`. Khi triển khai phân quyền (`05_roles.sql`), tài khoản ứng dụng `dkhp_app` không có quyền `DELETE`.
 - **UNIQUE có điều kiện (Partial Unique Index):** Dùng trên `dang_ky_hoc_phan` và `dang_ky_lop` với điều kiện `WHERE trang_thai = 'DA_DANG_KY'` để vừa chặn đăng ký trùng hiệu lực (`23505`), vừa giữ được lịch sử `DA_HUY` và cho phép đăng ký lại.
-- **Thời gian:** Toàn bộ mốc thời gian dùng `TIMESTAMP` (không múi giờ) để chạy đồng nhất trên mọi máy.
+- **Thời gian:** Toàn bộ mốc thời gian dùng `TIMESTAMP` (không múi giờ) để chạy đồng nhất trên mọi máy. `01_schema.sql` khai báo `DEFAULT CURRENT_TIMESTAMP`; `02_functions.sql` đổi mặc định của `dang_ky_hoc_phan.thoi_diem`, `dang_ky_lop.thoi_diem`, `ket_qua.ngay_nhap`, `ngoai_le.thoi_diem` sang `fn_now()` (đồng hồ hệ thống). `cau_hinh.cap_nhat_luc` giữ giờ thật.
 
 ### 1.2. Cơ chế lan truyền khóa ngoại toàn hệ thống
 Tất cả khóa ngoại (`FOREIGN KEY`) trong `01_schema.sql` đều khai báo thống nhất:
@@ -423,3 +423,20 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 | `ket_qua` | `sinh_vien`, `lop` | – | Không ảnh hưởng FK khác | Xóa được ở mức FK (nhưng ảnh hưởng BR18 & GPA) |
 | `cau_hinh` | – | – | Ảnh hưởng trực tiếp `fn_now()` và ngưỡng đạt BR34 | Không nên xóa 2 khóa cấu hình hệ thống |
 | `ngoai_le` | `sinh_vien`, `hoc_ky`, `hoc_phan` | – | Chịu `chk_nl_hp_bat_buoc` khi đổi `loai`/`ma_hp` | Xóa được ở mức FK, nhưng là dữ liệu lưu vết BR36 |
+
+---
+
+## 4. Hàm dùng chung (`02_functions.sql`)
+
+Hàm chỉ trả dữ liệu, không ném mã DK; trigger (T10–T15) gọi hàm rồi mới `RAISE EXCEPTION ... USING ERRCODE = 'DKxxx'`.
+
+| Hàm | Trả về | Đọc bảng | Rule | Task |
+| --- | --- | --- | --- | --- |
+| `fn_now()` | `TIMESTAMP`: `cau_hinh.ngay_he_thong`, thiếu khóa thì giờ thật | `cau_hinh` | BR09 | T08 |
+| `fn_diem_dat()` | `NUMERIC`: `cau_hinh.diem_dat`, thiếu khóa thì lỗi `P0002` | `cau_hinh` | BR34 | T08 |
+| `fn_tong_tin_chi(ma_sv, ma_hoc_ky, theo_lop DEFAULT FALSE)` | `INTEGER`: tổng tín chỉ hiệu lực trong kỳ, theo đăng ký học phần hoặc theo lớp `MO` | `dang_ky_hoc_phan`, `dang_ky_lop`, `lop`, `hoc_phan` | BR19, BR26 | T08 |
+| `fn_mon_thieu_tien_quyet(ma_sv, ma_hp, ma_hoc_ky)` | `TABLE(ma_hp_thieu, ten_hp, loai)`: điều kiện trực tiếp chưa thỏa; rỗng là đủ | `tien_quyet`, `ket_qua`, `lop`, `dang_ky_hoc_phan`, `dang_ky_lop` | BR18, BR26 | T08 |
+| `fn_giao_nhau(thu1, tiet_bd1, tiet_kt1, tuan_bd1, tuan_kt1, thu2, …)` | `BOOLEAN`: hai buổi cùng thứ, giao tiết, giao tuần | – | BR15, BR16, BR23 | T09 |
+| `fn_lop_trung_lich_sv(ma_sv, ma_lop)` | `TABLE(ma_lop_trung, ma_hp, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt)`: buổi đang học cùng kỳ bị trùng; rỗng là không trùng | `lop`, `lich_hoc`, `dang_ky_lop` | BR23 | T09 |
+
+Ngoài ra `02_functions.sql` đổi mặc định của 4 cột thời gian nghiệp vụ sang `fn_now()` (xem Mục 1.1).

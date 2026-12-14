@@ -1,0 +1,23 @@
+# Cấu hình kết nối chứa mật khẩu (T20): chỉ commit bản mẫu db.properties.example
+db.properties
+**/db.properties
+
+# Java build
+target/
+build/
+out/
+bin/
+*.class
+*.jar
+.gradle/
+
+# IDE và hệ điều hành
+.idea/
+*.iml
+.vscode/
+.DS_Store
+Thumbs.db
+
+# Bản sao lưu tự động của draw.io
+*.drawio.bkp
+.$*.drawio

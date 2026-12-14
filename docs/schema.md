@@ -438,5 +438,8 @@ Hàm chỉ trả dữ liệu, không ném mã DK; trigger (T10–T15) gọi hàm
 | `fn_mon_thieu_tien_quyet(ma_sv, ma_hp, ma_hoc_ky)` | `TABLE(ma_hp_thieu, ten_hp, loai)`: điều kiện trực tiếp chưa thỏa; rỗng là đủ | `tien_quyet`, `ket_qua`, `lop`, `dang_ky_hoc_phan`, `dang_ky_lop` | BR18, BR26 | T08 |
 | `fn_giao_nhau(thu1, tiet_bd1, tiet_kt1, tuan_bd1, tuan_kt1, thu2, …)` | `BOOLEAN`: hai buổi cùng thứ, giao tiết, giao tuần | – | BR15, BR16, BR23 | T09 |
 | `fn_lop_trung_lich_sv(ma_sv, ma_lop)` | `TABLE(ma_lop_trung, ma_hp, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt)`: buổi đang học cùng kỳ bị trùng; rỗng là không trùng | `lop`, `lich_hoc`, `dang_ky_lop` | BR23 | T09 |
+| `fn_xung_dot_xep_lich(ma_lop)` | `TABLE(loai, ma_lop_kia, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt, ma_phong, chi_tiet)`: xung đột `PHONG` / `GIANG_VIEN` / `SUC_CHUA` của lớp, so với lớp `MO` cùng kỳ; rỗng là hợp lệ | `lop`, `lich_hoc`, `phong` | BR14, BR15, BR16 | T12 |
 
 Ngoài ra `02_functions.sql` đổi mặc định của 4 cột thời gian nghiệp vụ sang `fn_now()` (xem Mục 1.1).
+
+Trigger dùng các hàm trên nằm trong `03_triggers.sql`. T12: `trg_lich_hoc_xep_lich` (thêm/sửa buổi), `trg_lop_xep_lich` (đổi giảng viên, sĩ số tối đa, kỳ, mở lại lớp), `trg_phong_suc_chua` (giảm sức chứa); cả ba báo `DK008` với `DETAIL` là loại xung đột.

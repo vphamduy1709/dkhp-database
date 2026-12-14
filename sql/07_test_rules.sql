@@ -317,3 +317,111 @@ END $$;
 ROLLBACK;
 
 \echo '==> T09: đạt 20/20 ca'
+
+-- =============================================================================
+-- T12: trigger xếp lịch (BR14, BR15, BR16 -> DK008)
+-- =============================================================================
+\echo '==> T12: trigger xếp lịch'
+
+-- Hàm hỗ trợ tạm: chạy một lệnh rồi luôn hoàn tác, trả 'OK' hoặc 'SQLSTATE:DETAIL:thông báo'.
+-- Lệnh thành công cũng bị hủy (ném TT000 trong khối ngoại lệ), nên các ca không ảnh hưởng nhau.
+CREATE FUNCTION pg_temp.thu_lenh(p_sql TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_state  TEXT;
+    v_detail TEXT;
+    v_msg    TEXT;
+BEGIN
+    EXECUTE p_sql;
+    RAISE EXCEPTION 'hoàn tác' USING ERRCODE = 'TT000';
+EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_state  = RETURNED_SQLSTATE,
+                            v_detail = PG_EXCEPTION_DETAIL,
+                            v_msg    = MESSAGE_TEXT;
+    IF v_state = 'TT000' THEN
+        RETURN 'OK';
+    END IF;
+    RETURN v_state || ':' || COALESCE(v_detail, '') || ':' || v_msg;
+END;
+$$;
+
+DO $$
+DECLARE
+    v TEXT;
+    n INTEGER;
+BEGIN
+    -- Dữ liệu mẫu 4 kỳ không có xung đột (D9-101 T2 tiết 1-3 dùng ở cả 20251 và 20252: khác kỳ)
+    SELECT count(*) INTO n FROM lop l CROSS JOIN LATERAL fn_xung_dot_xep_lich(l.ma_lop) x;
+    ASSERT n = 0, format('T12-01 seed không có xung đột xếp lịch: mong đợi 0, nhận %s', n);
+
+    -- BR15 trùng phòng: IT4409-01 (GV006) thêm buổi T3 1-3 ở D9-201, nơi IT3090-01 đang học
+    v := pg_temp.thu_lenh($q$INSERT INTO lich_hoc VALUES ('20261-IT4409-01', 3, 1, 3, 1, 16, 'D9-201')$q$);
+    ASSERT v LIKE 'DK008:PHONG:%D9-201%20261-IT3090-01%',
+        format('T12-02 trùng phòng: mong đợi DK008:PHONG, nhận %s', v);
+
+    -- Tiết kề nhau: T3 4-6 ở D9-201 không trùng IT3090-01 (T3 1-3)
+    v := pg_temp.thu_lenh($q$INSERT INTO lich_hoc VALUES ('20261-IT4409-01', 3, 4, 6, 1, 16, 'D9-201')$q$);
+    ASSERT v = 'OK', format('T12-03 phòng kề tiết: mong đợi OK, nhận %s', v);
+
+    -- Lớp đã hủy không chiếm phòng: 20261-IT1110-01 (DA_HUY) ở D9-101 T7 1-3
+    v := pg_temp.thu_lenh($q$INSERT INTO lich_hoc VALUES ('20261-IT4409-01', 7, 1, 3, 1, 16, 'D9-101')$q$);
+    ASSERT v = 'OK', format('T12-04 phòng của lớp đã hủy: mong đợi OK, nhận %s', v);
+
+    -- UPDATE: dời IT3100-02 sang D9-201 T6 tiết 3-5, giao IT3090-01 (T6 4-6)
+    v := pg_temp.thu_lenh($q$UPDATE lich_hoc SET ma_phong = 'D9-201', tiet_bd = 3, tiet_kt = 5
+                             WHERE ma_lop = '20261-IT3100-02'$q$);
+    ASSERT v LIKE 'DK008:PHONG:%', format('T12-05 dời buổi trùng phòng: mong đợi DK008:PHONG, nhận %s', v);
+
+    -- UPDATE giữ nguyên thời gian: không trùng với chính nó
+    v := pg_temp.thu_lenh($q$UPDATE lich_hoc SET ma_phong = ma_phong WHERE ma_lop = '20261-IT3090-01'$q$);
+    ASSERT v = 'OK', format('T12-06 cập nhật không đổi lịch: mong đợi OK, nhận %s', v);
+
+    -- Hai buổi giao nhau trong cùng một lệnh INSERT nhiều dòng
+    v := pg_temp.thu_lenh($q$INSERT INTO lich_hoc VALUES
+                               ('20261-IT4409-01', 7, 4, 6, 1, 16, 'TC-205'),
+                               ('20261-IT4409-01', 7, 5, 7, 1, 8,  'TC-205')$q$);
+    ASSERT v LIKE 'DK008:PHONG:%', format('T12-07 trùng trong cùng lệnh: mong đợi DK008:PHONG, nhận %s', v);
+
+    -- BR16 trùng giảng viên: IT3090-02 (GV001) thêm buổi T3 2-4 ở TC-205; GV001 dạy IT3090-01 T3 1-3
+    v := pg_temp.thu_lenh($q$INSERT INTO lich_hoc VALUES ('20261-IT3090-02', 3, 2, 4, 1, 16, 'TC-205')$q$);
+    ASSERT v LIKE 'DK008:GIANG_VIEN:%GV001%20261-IT3090-01%',
+        format('T12-08 trùng giảng viên: mong đợi DK008:GIANG_VIEN, nhận %s', v);
+
+    -- Đổi giảng viên của IT3100-01 (T3 2-4) sang GV001
+    v := pg_temp.thu_lenh($q$UPDATE lop SET ma_gv = 'GV001' WHERE ma_lop = '20261-IT3100-01'$q$);
+    ASSERT v LIKE 'DK008:GIANG_VIEN:%', format('T12-09 đổi giảng viên trùng: mong đợi DK008:GIANG_VIEN, nhận %s', v);
+
+    -- Đổi giảng viên của IT3100-02 (T6 1-3) sang GV001: GV001 dạy T6 4-6, kề tiết
+    v := pg_temp.thu_lenh($q$UPDATE lop SET ma_gv = 'GV001' WHERE ma_lop = '20261-IT3100-02'$q$);
+    ASSERT v = 'OK', format('T12-10 đổi giảng viên kề tiết: mong đợi OK, nhận %s', v);
+
+    -- BR14 sức chứa: IT3090-02 (tối đa 40) thêm buổi ở B1-LAB1 (10 chỗ)
+    v := pg_temp.thu_lenh($q$INSERT INTO lich_hoc VALUES ('20261-IT3090-02', 7, 4, 6, 1, 16, 'B1-LAB1')$q$);
+    ASSERT v LIKE 'DK008:SUC_CHUA:%B1-LAB1%', format('T12-11 vượt sức chứa: mong đợi DK008:SUC_CHUA, nhận %s', v);
+
+    -- Tăng sĩ số tối đa IT3170-01 (phòng B1-LAB1, 10 chỗ) lên 20
+    v := pg_temp.thu_lenh($q$UPDATE lop SET si_so_toi_da = 20 WHERE ma_lop = '20261-IT3170-01'$q$);
+    ASSERT v LIKE 'DK008:SUC_CHUA:%', format('T12-12 tăng sĩ số vượt phòng: mong đợi DK008:SUC_CHUA, nhận %s', v);
+
+    -- Biên: tăng lên đúng 10 = sức chứa
+    v := pg_temp.thu_lenh($q$UPDATE lop SET si_so_toi_da = 10 WHERE ma_lop = '20261-IT3170-01'$q$);
+    ASSERT v = 'OK', format('T12-13 sĩ số bằng sức chứa: mong đợi OK, nhận %s', v);
+
+    -- Giảm sức chứa B1-402 (IT3290-01, IT4015-01 tối đa 25) xuống 20
+    v := pg_temp.thu_lenh($q$UPDATE phong SET suc_chua = 20 WHERE ma_phong = 'B1-402'$q$);
+    ASSERT v LIKE 'DK008:SUC_CHUA:%B1-402%', format('T12-14 giảm sức chứa phòng: mong đợi DK008:SUC_CHUA, nhận %s', v);
+
+    -- TC-205 chỉ có lớp MI1111 (80 chỗ) của các kỳ đã chốt: giảm xuống 30 vẫn được
+    v := pg_temp.thu_lenh($q$UPDATE phong SET suc_chua = 30 WHERE ma_phong = 'TC-205'$q$);
+    ASSERT v = 'OK', format('T12-15 giảm sức chứa, chỉ có lớp kỳ đã chốt: mong đợi OK, nhận %s', v);
+
+    -- Hủy lớp không bị trigger chặn; mở lại lớp đã hủy thì kiểm lại (IT1110-01 T7 1-3 D9-101 không trùng)
+    v := pg_temp.thu_lenh($q$UPDATE lop SET trang_thai = 'DA_HUY' WHERE ma_lop = '20261-IT3170-01'$q$);
+    ASSERT v = 'OK', format('T12-16 hủy lớp: mong đợi OK, nhận %s', v);
+    v := pg_temp.thu_lenh($q$UPDATE lop SET trang_thai = 'MO' WHERE ma_lop = '20261-IT1110-01'$q$);
+    ASSERT v = 'OK', format('T12-17 mở lại lớp không xung đột: mong đợi OK, nhận %s', v);
+END $$;
+
+\echo '==> T12: đạt 17/17 ca'

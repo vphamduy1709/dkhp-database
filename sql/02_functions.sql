@@ -30,6 +30,14 @@ $$;
 COMMENT ON FUNCTION fn_now() IS
     'Thời điểm hệ thống giả lập (cau_hinh.ngay_he_thong); thiếu khóa thì dùng giờ thật (BR09).';
 
+-- Mốc thời gian nghiệp vụ mặc định theo đồng hồ hệ thống, không theo giờ thật.
+-- Đặt ở đây vì 01_schema.sql chạy trước khi có fn_now(). Seed ghi rõ giá trị nên không bị ảnh hưởng.
+-- cau_hinh.cap_nhat_luc giữ giờ thật: đó là lúc người quản trị sửa cấu hình.
+ALTER TABLE dang_ky_hoc_phan ALTER COLUMN thoi_diem SET DEFAULT fn_now();
+ALTER TABLE dang_ky_lop      ALTER COLUMN thoi_diem SET DEFAULT fn_now();
+ALTER TABLE ket_qua          ALTER COLUMN ngay_nhap SET DEFAULT fn_now();
+ALTER TABLE ngoai_le         ALTER COLUMN thoi_diem SET DEFAULT fn_now();
+
 -- fn_diem_dat(): ngưỡng điểm đạt trên thang 10 (BR34, T03).
 -- Thiếu cấu hình thì báo lỗi, không tự đặt giá trị mặc định ở đây.
 CREATE OR REPLACE FUNCTION fn_diem_dat()

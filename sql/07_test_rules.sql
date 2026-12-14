@@ -59,6 +59,20 @@ BEGIN
 END $$;
 ROLLBACK;
 
+-- Mốc thời gian nghiệp vụ mặc định lấy theo fn_now(), không theo giờ thật.
+DO $$
+DECLARE
+    n INTEGER;
+BEGIN
+    SELECT count(*) INTO n
+    FROM information_schema.columns
+    WHERE table_schema = 'public'
+      AND (table_name, column_name) IN (('dang_ky_hoc_phan', 'thoi_diem'), ('dang_ky_lop', 'thoi_diem'),
+                                        ('ket_qua', 'ngay_nhap'),          ('ngoai_le', 'thoi_diem'))
+      AND column_default = 'fn_now()';
+    ASSERT n = 4, format('T08-26 default fn_now(): mong đợi 4 cột, nhận %s', n);
+END $$;
+
 \echo '==> T08: fn_tong_tin_chi'
 
 DO $$
@@ -188,7 +202,7 @@ EXCEPTION
 END $$;
 ROLLBACK;
 
-\echo '==> T08: đạt 25/25 ca'
+\echo '==> T08: đạt 26/26 ca'
 
 -- =============================================================================
 -- T09: fn_giao_nhau, fn_lop_trung_lich_sv

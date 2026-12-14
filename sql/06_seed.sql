@@ -11,7 +11,7 @@
 --       * SV009: trượt IT3011 (3.5) kỳ 20252 -> thiếu tiên quyết cho IT3080/IT3090 (DK002).
 --       * SV008: học lại cải thiện MI1141 từ 8.0 lên 9.5 (BR17), đã đạt IT3090 -> đủ SONG_HANH cho IT3290.
 --   - Học kỳ hiện tại 20261 (da_chot = FALSE, đồng hồ đang ở đợt LOP_CHINH_THUC):
---       * SV004: đã đăng ký 22/24 tín chỉ -> thêm học phần 3 TC sẽ vượt hạn mức (DK003).
+--       * SV004: đã đăng ký 22/24 tín chỉ -> thêm IT1110 (4 TC, học lại) ra 26/24, thêm môn 3 TC ra 25/24 (DK003).
 --       * IT4500: có 4 SV đăng ký học phần nhưng chưa mở lớp -> thử BR20 & thống kê nhu cầu.
 --       * 20261-IT3170-01: si_so_toi_da = 3, hiện có 2 SV (SV001, SV004) -> còn 1 chỗ cuối;
 --         SV005 và SV006 đều đã ĐKHP IT3170 và trống lịch T4 1-3 -> sẵn sàng demo tranh chấp 2 terminal.

@@ -15,4 +15,4 @@ Trường cần một CSDL quản lý việc đăng ký học phần. Yêu cầu
 11. Sinh viên đăng ký lớp: một sinh viên đăng ký nhiều lớp, một lớp có nhiều sinh viên. Cần lưu thời điểm đăng ký và trạng thái (đã đăng ký, đã hủy, lớp bị hủy).
 12. Giảng viên nhập kết quả cho sinh viên trong lớp: mỗi sinh viên có một điểm (thang 0–10) cho mỗi lớp, kèm ngày nhập.
 
-Sơ đồ ERD mức khái niệm: [erd_khai_niem.drawio](erd_khai_niem.drawio).
+Sơ đồ ERD mức khái niệm: [erd.drawio](erd.drawio).

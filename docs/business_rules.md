@@ -52,10 +52,10 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 | Mã | Quy tắc | Cơ chế |
 | --- | --- | --- |
 | BR21 ★ | Ở đợt chính thức, chỉ sinh viên đã đăng ký học phần của lớp mới được đăng ký lớp đó | Trigger |
-| BR22 | Mỗi sinh viên chỉ có tối đa một lớp đang hiệu lực cho mỗi học phần trong kỳ | Trigger |
+| BR22 | Mỗi sinh viên chỉ có tối đa một lớp đang hiệu lực cho mỗi học phần trong kỳ | Trigger (23514, DETAIL `MOT_LOP_MOI_HP`) |
 | BR23 ★ | Các lớp đang hiệu lực của một sinh viên không có buổi học giao nhau | Trigger (fn_giao_nhau) |
 | BR24 | Số đăng ký hiệu lực của lớp không vượt si_so_toi_da; lớp đầy thì từ chối, không có danh sách chờ | Transaction + trigger |
-| BR25 ★ | Hai sinh viên giành chỗ cuối cùng thì chỉ một người thành công | Transaction, SELECT ... FOR UPDATE |
+| BR25 ★ | Hai sinh viên giành chỗ cuối cùng thì chỉ một người thành công | Transaction, SELECT ... FOR UPDATE (khóa dòng `lop` ngay trong trigger BEFORE đăng ký lớp) |
 | BR26 | Ở đợt điều chỉnh, kiểm tra lại đầy đủ tiên quyết và giới hạn tín chỉ (tính trên các lớp đang hiệu lực) | Trigger |
 | BR27 | Không đăng ký vào lớp đã bị hủy | Trigger |
 
@@ -78,7 +78,7 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 
 | Mã | Quy tắc | Cơ chế |
 | --- | --- | --- |
-| BR33 | Chỉ nhập điểm cho sinh viên có đăng ký hiệu lực trong lớp; mỗi sinh viên một kết quả mỗi lớp | FK, UNIQUE |
+| BR33 | Chỉ nhập điểm cho sinh viên có đăng ký hiệu lực trong lớp; mỗi sinh viên một kết quả mỗi lớp | FK, PK, trigger (23514, DETAIL `KHONG_HOC_LOP`) |
 | BR34 | Điểm nằm trong thang 0–10; đạt khi điểm ≥ 4,0 | CHECK (thang điểm), hằng số ngưỡng dùng chung |
 
 ## I. Phân quyền
@@ -100,6 +100,8 @@ AND a.tuan_bd <= b.tuan_kt AND b.tuan_bd <= a.tuan_kt
 - Sinh viên được đăng ký lại học phần đã đạt để cải thiện điểm. Điểm dùng để xét tiên quyết (BR18) là điểm cao nhất.
 - Sinh viên đã đăng ký học phần nhưng không đăng ký lớp: đăng ký học phần tự hết hiệu lực khi chốt danh sách, không tính tín chỉ, không cần xử lý thêm.
 - Ở đợt đăng ký học phần, sinh viên đăng ký mọi học phần trong danh mục (BR20). PĐT thống kê số đăng ký theo học phần để quyết định mở lớp nào cho đợt chính thức (BR11).
+- Thời gian thao tác (BR09): hủy đăng ký học phần ở đợt học phần hoặc điều chỉnh; đăng ký và hủy lớp ở đợt lớp chính thức hoặc điều chỉnh. Chốt danh sách (`HET_HIEU_LUC`, `LOP_BI_HUY`) không phụ thuộc đợt.
+- BR22 (một lớp mỗi học phần) và BR33 (chỉ nhập điểm cho sinh viên học lớp) không có mã DK riêng: báo `23514` kèm DETAIL để phân biệt.
 
 ## Giá trị đã chốt (T03)
 

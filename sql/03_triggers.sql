@@ -212,8 +212,209 @@ CREATE TRIGGER trg_phong_suc_chua
     EXECUTE FUNCTION fn_trg_phong_suc_chua();
 
 -- =============================================================================
--- F08 / F11: ĐĂNG KÝ LỚP, NHẬP ĐIỂM (T13)
+-- F08: ĐĂNG KÝ LỚP, NHẬP ĐIỂM (T13)
 -- =============================================================================
+
+-- T13 (BR09, BR21–BR27): Trigger kiểm tra đăng ký lớp (đợt chính thức & điều chỉnh).
+-- Thứ tự kiểm: đợt (DK001) -> lớp hủy (DK007) -> chưa ĐKHP ở đợt chính thức (DK004)
+--   -> 1 lớp mỗi học phần (BR22) -> đợt điều chỉnh: tiên quyết (DK002), tín chỉ theo lớp (DK003)
+--   -> trùng lịch (DK005) -> lớp đầy (DK006).
+-- Dùng BEFORE (không phải AFTER như T11) vì phải khóa dòng lop bằng FOR UPDATE TRƯỚC khi chèn (BR25):
+--   - Mẫu "khóa dòng cha -> đếm -> chèn" theo bài 9. Security and Transactions; đặt trong trigger
+--     để MỌI giao dịch đăng ký đều khóa, kể cả khi ứng dụng quên khóa.
+--   - Nếu để AFTER, khóa ngoại đã giữ khóa KEY SHARE trên dòng lop, hai SV cùng xin FOR UPDATE
+--     sẽ chờ lẫn nhau (deadlock 40P01). BEFORE thì người sau chỉ đứng chờ người trước COMMIT,
+--     rồi đếm lại thấy lớp đã đầy (DK006).
+-- Vì là BEFORE nên dòng mới chưa nằm trong bảng: các phép đếm không cần loại trừ chính nó.
+CREATE OR REPLACE FUNCTION fn_trg_dang_ky_lop()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_ma_hp        VARCHAR(20);
+    v_ma_hoc_ky    VARCHAR(20);
+    v_tt_lop       VARCHAR(20);
+    v_si_so_toi_da INTEGER;
+    v_dot          VARCHAR(20);
+    v_lop_cung_hp  VARCHAR(20);
+    v_mon_thieu    TEXT;
+    v_tong_tc      INTEGER;
+    v_tc_max       INTEGER;
+    v_lop_trung    VARCHAR(20);
+    v_thu          SMALLINT;
+    v_tiet_bd      SMALLINT;
+    v_tiet_kt      SMALLINT;
+    v_tuan_bd      SMALLINT;
+    v_tuan_kt      SMALLINT;
+BEGIN
+    -- Chốt danh sách (sp_chot_danh_sach) chuyển sang LOP_BI_HUY: không kiểm tra
+    IF NEW.trang_thai = 'LOP_BI_HUY' THEN
+        RETURN NEW;
+    END IF;
+
+    -- Đọc lớp và khóa dòng lớp đến hết giao dịch (BR25): SV khác đăng ký cùng lớp phải chờ
+    SELECT ma_hp, ma_hoc_ky, trang_thai, si_so_toi_da
+    INTO v_ma_hp, v_ma_hoc_ky, v_tt_lop, v_si_so_toi_da
+    FROM lop
+    WHERE ma_lop = NEW.ma_lop
+    FOR UPDATE;
+
+    -- Lớp không tồn tại: để khóa ngoại báo lỗi 23503
+    IF v_ma_hp IS NULL THEN
+        RETURN NEW;
+    END IF;
+
+    -- 1. Kiểm tra thời gian đợt (BR09 -> DK001): đăng ký và hủy lớp ở đợt chính thức hoặc điều chỉnh
+    SELECT loai INTO v_dot
+    FROM dot_dang_ky
+    WHERE ma_hoc_ky = v_ma_hoc_ky
+      AND loai IN ('LOP_CHINH_THUC', 'DIEU_CHINH')
+      AND fn_now() BETWEEN bat_dau AND ket_thuc;
+
+    IF v_dot IS NULL THEN
+        RAISE EXCEPTION 'Ngoài thời gian đợt đăng ký lớp của học kỳ %', v_ma_hoc_ky
+            USING ERRCODE = 'DK001', DETAIL = 'NGOAI_DOT';
+    END IF;
+
+    -- Hủy lớp chỉ cần đúng đợt (BR28: đổi trạng thái, không xóa)
+    IF NEW.trang_thai = 'DA_HUY' THEN
+        RETURN NEW;
+    END IF;
+
+    -- 2. Lớp đã hủy (BR27 -> DK007)
+    IF v_tt_lop = 'DA_HUY' THEN
+        RAISE EXCEPTION 'Lớp % đã bị hủy, không đăng ký được', NEW.ma_lop
+            USING ERRCODE = 'DK007', DETAIL = 'LOP_DA_HUY';
+    END IF;
+
+    -- 3. Đợt chính thức: phải đã đăng ký học phần của lớp (BR21 -> DK004)
+    IF v_dot = 'LOP_CHINH_THUC' AND NOT EXISTS (
+        SELECT 1
+        FROM dang_ky_hoc_phan
+        WHERE ma_sv      = NEW.ma_sv
+          AND ma_hp      = v_ma_hp
+          AND ma_hoc_ky  = v_ma_hoc_ky
+          AND trang_thai = 'DA_DANG_KY'
+    ) THEN
+        RAISE EXCEPTION 'Sinh viên % chưa đăng ký học phần % trong học kỳ %, chờ đợt điều chỉnh',
+            NEW.ma_sv, v_ma_hp, v_ma_hoc_ky
+            USING ERRCODE = 'DK004', DETAIL = 'CHUA_DKHP';
+    END IF;
+
+    -- 4. Tối đa 1 lớp hiệu lực cho mỗi học phần trong kỳ (BR22 -> 23514)
+    SELECT dkl.ma_lop INTO v_lop_cung_hp
+    FROM dang_ky_lop dkl
+    JOIN lop l ON l.ma_lop = dkl.ma_lop
+    WHERE dkl.ma_sv      = NEW.ma_sv
+      AND dkl.trang_thai = 'DA_DANG_KY'
+      AND l.ma_hp        = v_ma_hp
+      AND l.ma_hoc_ky    = v_ma_hoc_ky
+      AND l.trang_thai   = 'MO'
+    LIMIT 1;
+
+    IF v_lop_cung_hp IS NOT NULL THEN
+        RAISE EXCEPTION 'Sinh viên % đã có lớp % của học phần %, hãy đổi lớp thay vì đăng ký thêm',
+            NEW.ma_sv, v_lop_cung_hp, v_ma_hp
+            USING ERRCODE = '23514', DETAIL = 'MOT_LOP_MOI_HP';
+    END IF;
+
+    -- 5. Đợt điều chỉnh: kiểm tra lại tiên quyết và tín chỉ tính theo lớp (BR26)
+    IF v_dot = 'DIEU_CHINH' THEN
+        SELECT string_agg(ma_hp_thieu, ', ')
+        INTO v_mon_thieu
+        FROM fn_mon_thieu_tien_quyet(NEW.ma_sv, v_ma_hp, v_ma_hoc_ky);
+
+        IF v_mon_thieu IS NOT NULL THEN
+            RAISE EXCEPTION 'Chưa đạt điều kiện tiên quyết cho học phần %: thiếu %',
+                v_ma_hp, v_mon_thieu
+                USING ERRCODE = 'DK002', DETAIL = 'TIEN_QUYET';
+        END IF;
+
+        SELECT tc_max INTO v_tc_max
+        FROM hoc_ky
+        WHERE ma_hoc_ky = v_ma_hoc_ky;
+
+        -- Tín chỉ các lớp đang học + tín chỉ lớp mới (dòng mới chưa nằm trong bảng)
+        SELECT fn_tong_tin_chi(NEW.ma_sv, v_ma_hoc_ky, TRUE) + so_tin_chi
+        INTO v_tong_tc
+        FROM hoc_phan
+        WHERE ma_hp = v_ma_hp;
+
+        IF v_tong_tc > v_tc_max THEN
+            RAISE EXCEPTION 'Vượt tín chỉ tối đa học kỳ %: %/% tín chỉ',
+                v_ma_hoc_ky, v_tong_tc, v_tc_max
+                USING ERRCODE = 'DK003', DETAIL = 'VUOT_TIN_CHI';
+        END IF;
+    END IF;
+
+    -- 6. Trùng lịch với lớp đang học cùng kỳ (BR23 -> DK005)
+    SELECT ma_lop_trung, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt
+    INTO v_lop_trung, v_thu, v_tiet_bd, v_tiet_kt, v_tuan_bd, v_tuan_kt
+    FROM fn_lop_trung_lich_sv(NEW.ma_sv, NEW.ma_lop)
+    LIMIT 1;
+
+    IF v_lop_trung IS NOT NULL THEN
+        RAISE EXCEPTION 'Lớp % trùng lịch với lớp % đang học (thứ %, tiết %-%, tuần %-%)',
+            NEW.ma_lop, v_lop_trung, v_thu, v_tiet_bd, v_tiet_kt, v_tuan_bd, v_tuan_kt
+            USING ERRCODE = 'DK005', DETAIL = 'TRUNG_LICH';
+    END IF;
+
+    -- 7. Lớp đầy (BR24 -> DK006). Đếm SAU khi đã khóa dòng lớp ở trên nên thấy cả đăng ký vừa COMMIT.
+    IF fn_so_cho_con(NEW.ma_lop) <= 0 THEN
+        RAISE EXCEPTION 'Lớp % đã đầy (% chỗ), không có danh sách chờ', NEW.ma_lop, v_si_so_toi_da
+            USING ERRCODE = 'DK006', DETAIL = 'LOP_DAY';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- Đăng ký lớp mới.
+CREATE TRIGGER trg_dang_ky_lop_them
+    BEFORE INSERT ON dang_ky_lop
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_dang_ky_lop();
+
+-- Hủy lớp, đăng ký lại bản ghi đã hủy, hoặc chốt danh sách (LOP_BI_HUY): chỉ khi trạng thái thật sự đổi.
+-- Không theo dõi ma_lop: đổi lớp là hủy lớp cũ + đăng ký lớp mới (BR29); còn đổi mã lớp ở bảng lop
+-- lan truyền ON UPDATE CASCADE sang đây thì không phải thao tác đăng ký nên không kiểm.
+CREATE TRIGGER trg_dang_ky_lop_sua
+    BEFORE UPDATE OF trang_thai ON dang_ky_lop
+    FOR EACH ROW
+    WHEN (OLD.trang_thai <> NEW.trang_thai)
+    EXECUTE FUNCTION fn_trg_dang_ky_lop();
+
+-- T13 (BR33): chỉ nhập điểm cho sinh viên có đăng ký hiệu lực trong lớp (lớp đang MO).
+-- Mỗi SV một kết quả mỗi lớp do PK (ma_sv, ma_lop) đảm bảo; thang điểm 0–10 do CHECK (BR34).
+CREATE OR REPLACE FUNCTION fn_trg_ket_qua_kiem_tra()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dang_ky_lop dkl
+        JOIN lop l ON l.ma_lop = dkl.ma_lop
+        WHERE dkl.ma_sv      = NEW.ma_sv
+          AND dkl.ma_lop     = NEW.ma_lop
+          AND dkl.trang_thai = 'DA_DANG_KY'
+          AND l.trang_thai   = 'MO'
+    ) THEN
+        RAISE EXCEPTION 'Sinh viên % không có đăng ký hiệu lực trong lớp %, không nhập điểm được',
+            NEW.ma_sv, NEW.ma_lop
+            USING ERRCODE = '23514', DETAIL = 'KHONG_HOC_LOP';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+-- Chỉ kiểm khi nhập điểm mới. Sửa điểm (UPDATE diem) không cần kiểm lại; không bắt UPDATE ma_sv/ma_lop
+-- vì đổi mã SV/lớp lan truyền ON UPDATE CASCADE sang cả dang_ky_lop lẫn ket_qua, thứ tự không cố định.
+CREATE TRIGGER trg_ket_qua_kiem_tra
+    BEFORE INSERT ON ket_qua
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_ket_qua_kiem_tra();
 
 -- =============================================================================
 -- F10: CHỐT DANH SÁCH (T15)

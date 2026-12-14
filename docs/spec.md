@@ -72,7 +72,7 @@ Trigger báo bằng `RAISE EXCEPTION ... USING ERRCODE`; ứng dụng đọc `ge
 | DK007 | Lớp đã bị hủy |
 | DK008 | Trùng phòng, trùng giảng viên hoặc vượt sức chứa |
 | DK009 | Đã chốt danh sách |
-| 23505, 23503, 23514 | Trùng khóa, sai khóa ngoại, vi phạm CHECK |
+| 23505, 23503, 23514 | Trùng khóa, sai khóa ngoại, vi phạm CHECK (trigger cũng dùng 23514 kèm DETAIL: BR03 vòng tiên quyết, BR22 `MOT_LOP_MOI_HP`, BR33 `KHONG_HOC_LOP`) |
 | 40001, 40P01 | Xung đột giao dịch |
 
 ## 7. Ứng dụng CLI Java JDBC (rút gọn theo tiêu chí đánh giá)

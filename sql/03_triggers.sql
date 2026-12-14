@@ -15,6 +15,57 @@
 -- =============================================================================
 -- T10: chống vòng tiên quyết. T11: trigger đăng ký học phần. T35: 3 đợt nối tiếp.
 
+-- T10 (BR03): Chống vòng tiên quyết / song hành bằng WITH RECURSIVE.
+-- Lần ngược từ NEW.ma_hp_tien_quyet theo các cạnh hiện có; nếu đi tới NEW.ma_hp => tạo vòng.
+CREATE OR REPLACE FUNCTION fn_trg_tien_quyet_chong_vong()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_co_vong BOOLEAN;
+    v_old_hp  VARCHAR(20) := NULL;
+    v_old_tq  VARCHAR(20) := NULL;
+BEGIN
+    IF TG_OP = 'UPDATE' THEN
+        v_old_hp := OLD.ma_hp;
+        v_old_tq := OLD.ma_hp_tien_quyet;
+    END IF;
+
+    WITH RECURSIVE ds_tien_quyet (ma_hp) AS (
+        SELECT tq.ma_hp_tien_quyet
+        FROM tien_quyet tq
+        WHERE tq.ma_hp = NEW.ma_hp_tien_quyet
+          AND (v_old_hp IS NULL OR NOT (tq.ma_hp = v_old_hp AND tq.ma_hp_tien_quyet = v_old_tq))
+
+        UNION
+
+        SELECT tq.ma_hp_tien_quyet
+        FROM tien_quyet tq
+        JOIN ds_tien_quyet d ON tq.ma_hp = d.ma_hp
+        WHERE v_old_hp IS NULL OR NOT (tq.ma_hp = v_old_hp AND tq.ma_hp_tien_quyet = v_old_tq)
+    )
+    SELECT EXISTS (
+        SELECT 1
+        FROM ds_tien_quyet
+        WHERE ma_hp = NEW.ma_hp
+    ) INTO v_co_vong;
+
+    IF v_co_vong THEN
+        RAISE EXCEPTION 'Vi phạm BR03: thêm (% cần %) sẽ tạo thành vòng tiên quyết.',
+            NEW.ma_hp, NEW.ma_hp_tien_quyet
+            USING ERRCODE = '23514';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_tien_quyet_chong_vong
+    BEFORE INSERT OR UPDATE OF ma_hp, ma_hp_tien_quyet
+    ON tien_quyet
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_tien_quyet_chong_vong();
+
 -- =============================================================================
 -- F07: MỞ LỚP VÀ XẾP LỊCH (T12)
 -- =============================================================================

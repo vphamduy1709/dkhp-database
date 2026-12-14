@@ -425,3 +425,110 @@ BEGIN
 END $$;
 
 \echo '==> T12: đạt 17/17 ca'
+
+-- =============================================================================
+-- T10: trigger chống vòng tiên quyết (BR03)
+-- =============================================================================
+\echo '==> T10: trigger chống vòng tiên quyết'
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- Vòng 2 môn: IT3011 đã cần IT1110 -> thêm IT1110 cần IT3011 phải bị chặn
+    v := pg_temp.thu_lenh($q$INSERT INTO tien_quyet VALUES ('IT1110', 'IT3011', 'TIEN_QUYET')$q$);
+    ASSERT v LIKE '23514:%', format('T10-01 vòng 2 môn: mong đợi 23514, nhận %s', v);
+
+    -- Vòng 4 môn bắc cầu: IT4015 -> IT3080 -> IT3011 -> IT1110 -> thêm IT1110 cần IT4015
+    v := pg_temp.thu_lenh($q$INSERT INTO tien_quyet VALUES ('IT1110', 'IT4015', 'TIEN_QUYET')$q$);
+    ASSERT v LIKE '23514:%', format('T10-02 vòng 4 môn bắc cầu: mong đợi 23514, nhận %s', v);
+
+    -- Vòng qua SONG_HANH: IT3290 -> IT3090 -> thêm IT3090 cần IT3290
+    v := pg_temp.thu_lenh($q$INSERT INTO tien_quyet VALUES ('IT3090', 'IT3290', 'SONG_HANH')$q$);
+    ASSERT v LIKE '23514:%', format('T10-03 vòng song hành: mong đợi 23514, nhận %s', v);
+
+    -- UPDATE biến cạnh hợp lệ thành cạnh tạo vòng
+    v := pg_temp.thu_lenh($q$UPDATE tien_quyet SET ma_hp = 'IT1110', ma_hp_tien_quyet = 'IT4015'
+                             WHERE ma_hp = 'IT4500' AND ma_hp_tien_quyet = 'MI1111'$q$);
+    ASSERT v LIKE '23514:%', format('T10-04 UPDATE tạo vòng: mong đợi 23514, nhận %s', v);
+
+    -- Cạnh DAG hợp lệ không tạo vòng
+    v := pg_temp.thu_lenh($q$INSERT INTO tien_quyet VALUES ('IT4500', 'IT3090', 'TIEN_QUYET')$q$);
+    ASSERT v = 'OK', format('T10-05 cạnh DAG hợp lệ: mong đợi OK, nhận %s', v);
+END $$;
+
+\echo '==> T10: đạt 5/5 ca'
+
+-- =============================================================================
+-- T11: trigger đăng ký học phần: đợt, tiên quyết, tín chỉ (BR09, BR18, BR19, BR20)
+-- =============================================================================
+\echo '==> T11: trigger đăng ký học phần'
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- Ngoài đợt HOC_PHAN (đồng hồ đang ở 2026-08-15 09:00:00 = đợt LOP_CHINH_THUC)
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV003', 'IT1110', '20261')$q$);
+    ASSERT v LIKE 'DK001:NGOAI_DOT:%', format('T11-01 đăng ký ngoài đợt: mong đợi DK001, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_hoc_phan SET trang_thai = 'DA_HUY'
+                             WHERE ma_sv = 'SV010' AND ma_hp = 'MI1141' AND ma_hoc_ky = '20261'$q$);
+    ASSERT v LIKE 'DK001:NGOAI_DOT:%', format('T11-02 hủy ĐKHP ở đợt LOP_CHINH_THUC: mong đợi DK001, nhận %s', v);
+END $$;
+
+-- Đặt đồng hồ về giữa đợt HOC_PHAN của kỳ 20261 để kiểm tra BR18, BR19, BR20
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-05 09:00:00' WHERE khoa = 'ngay_he_thong';
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- DK002 thiếu tiên quyết: SV003 trượt IT1110 (3.5) -> đăng ký IT3011
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV003', 'IT3011', '20261')$q$);
+    ASSERT v LIKE 'DK002:TIEN_QUYET:%IT1110%', format('T11-03 thiếu tiên quyết: mong đợi DK002 kèm IT1110, nhận %s', v);
+
+    -- DK002 thiếu nhiều môn: SV003 đăng ký IT3170 (thiếu IT3011, MI1141)
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV003', 'IT3170', '20261')$q$);
+    ASSERT v LIKE 'DK002:TIEN_QUYET:%IT3011%MI1141%',
+        format('T11-04 thiếu 2 môn tiên quyết: mong đợi DK002 kèm IT3011, MI1141, nhận %s', v);
+
+    -- DK002 thiếu song hành: SV003 đăng ký IT3290 (cần IT3090 SONG_HANH)
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV003', 'IT3290', '20261')$q$);
+    ASSERT v LIKE 'DK002:TIEN_QUYET:%IT3090%',
+        format('T11-05 thiếu song hành: mong đợi DK002 kèm IT3090, nhận %s', v);
+
+    -- DK003 vượt tín chỉ tối đa: SV004 đang 22 TC, đăng ký thêm IT1110 (4 TC -> 26/24)
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV004', 'IT1110', '20261')$q$);
+    ASSERT v LIKE 'DK003:VUOT_TIN_CHI:%26/24%',
+        format('T11-06 vượt tín chỉ 26/24: mong đợi DK003 kèm 26/24, nhận %s', v);
+
+    -- Hợp lệ dù dưới tc_min (BR19): SV002 đang 6 TC, đăng ký IT1110 (4 TC -> 10 < 12) vẫn được
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV002', 'IT1110', '20261')$q$);
+    ASSERT v = 'OK', format('T11-07 dưới tc_min vẫn cho phép: mong đợi OK, nhận %s', v);
+
+    -- Hợp lệ BR20: học phần chưa mở lớp (IT4500 ở 20261) vẫn đăng ký được (SV006 đạt IT3011 & MI1111)
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV006', 'IT4500', '20261')$q$);
+    ASSERT v = 'OK', format('T11-08 HP chưa mở lớp vẫn ĐK được: mong đợi OK, nhận %s', v);
+
+    -- Hợp lệ song hành cùng kỳ: SV010 đã có IT3090 ở 20261 -> đăng ký IT3290 (SONG_HANH)
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV010', 'IT3290', '20261')$q$);
+    ASSERT v = 'OK', format('T11-09 đủ song hành cùng kỳ: mong đợi OK, nhận %s', v);
+
+    -- Hủy đăng ký học phần trong đợt HOC_PHAN: hợp lệ
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_hoc_phan SET trang_thai = 'DA_HUY'
+                             WHERE ma_sv = 'SV010' AND ma_hp = 'MI1141' AND ma_hoc_ky = '20261'$q$);
+    ASSERT v = 'OK', format('T11-10 hủy ĐKHP trong đợt HOC_PHAN: mong đợi OK, nhận %s', v);
+END $$;
+ROLLBACK;
+
+\echo '==> T11: đạt 10/10 ca'

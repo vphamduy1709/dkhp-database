@@ -66,6 +66,75 @@ CREATE TRIGGER trg_tien_quyet_chong_vong
     FOR EACH ROW
     EXECUTE FUNCTION fn_trg_tien_quyet_chong_vong();
 
+-- T11 (BR09, BR18, BR19, BR20): Trigger kiểm tra đăng ký học phần (pha 1).
+-- Kiểm tra 3 điều kiện: đúng đợt (DK001), đủ tiên quyết (DK002), không vượt tc_max (DK003).
+CREATE OR REPLACE FUNCTION fn_trg_dang_ky_hoc_phan()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_mon_thieu TEXT;
+    v_tong_tc   INTEGER;
+    v_tc_max    INTEGER;
+BEGIN
+    -- Chốt danh sách chuyển sang HET_HIEU_LUC: không kiểm tra đợt
+    IF NEW.trang_thai = 'HET_HIEU_LUC' THEN
+        RETURN NULL;
+    END IF;
+
+    -- 1. Kiểm tra thời gian đợt (BR09 -> DK001)
+    IF NOT EXISTS (
+        SELECT 1
+        FROM dot_dang_ky
+        WHERE ma_hoc_ky = NEW.ma_hoc_ky
+          AND fn_now() BETWEEN bat_dau AND ket_thuc
+          AND (
+              (NEW.trang_thai = 'DA_DANG_KY' AND loai = 'HOC_PHAN')
+              OR (NEW.trang_thai = 'DA_HUY'  AND loai IN ('HOC_PHAN', 'DIEU_CHINH'))
+          )
+    ) THEN
+        RAISE EXCEPTION 'Ngoài thời gian đợt đăng ký học phần của học kỳ %', NEW.ma_hoc_ky
+            USING ERRCODE = 'DK001', DETAIL = 'NGOAI_DOT';
+    END IF;
+
+    -- Hủy đăng ký không cần kiểm tra tiên quyết và vượt tín chỉ
+    IF NEW.trang_thai = 'DA_HUY' THEN
+        RETURN NULL;
+    END IF;
+
+    -- 2. Kiểm tra tiên quyết / song hành (BR18 -> DK002)
+    SELECT string_agg(ma_hp_thieu, ', ')
+    INTO v_mon_thieu
+    FROM fn_mon_thieu_tien_quyet(NEW.ma_sv, NEW.ma_hp, NEW.ma_hoc_ky);
+
+    IF v_mon_thieu IS NOT NULL THEN
+        RAISE EXCEPTION 'Chưa đạt điều kiện tiên quyết cho học phần %: thiếu %',
+            NEW.ma_hp, v_mon_thieu
+            USING ERRCODE = 'DK002', DETAIL = 'TIEN_QUYET';
+    END IF;
+
+    -- 3. Kiểm tra giới hạn tín chỉ tối đa (BR19 -> DK003)
+    SELECT tc_max INTO v_tc_max
+    FROM hoc_ky
+    WHERE ma_hoc_ky = NEW.ma_hoc_ky;
+
+    v_tong_tc := fn_tong_tin_chi(NEW.ma_sv, NEW.ma_hoc_ky, FALSE);
+
+    IF v_tong_tc > v_tc_max THEN
+        RAISE EXCEPTION 'Vượt tín chỉ tối đa học kỳ %: %/% tín chỉ',
+            NEW.ma_hoc_ky, v_tong_tc, v_tc_max
+            USING ERRCODE = 'DK003', DETAIL = 'VUOT_TIN_CHI';
+    END IF;
+
+    RETURN NULL;
+END;
+$$;
+
+CREATE TRIGGER trg_dang_ky_hoc_phan_kiem_tra
+    AFTER INSERT OR UPDATE ON dang_ky_hoc_phan
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_dang_ky_hoc_phan();
+
 -- =============================================================================
 -- F07: MỞ LỚP VÀ XẾP LỊCH (T12)
 -- =============================================================================

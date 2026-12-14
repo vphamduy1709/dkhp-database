@@ -41,7 +41,7 @@ Mục tiêu: `reset.sql` và `07_test_rules.sql` chạy sạch trên cả 2 máy
 | T08 | F04, F05 | Hàm `fn_now`, `fn_tong_tin_chi`, `fn_mon_thieu_tien_quyet` | Minh Quang | 13/12 | 2 | Done | Trả đúng với 3 ca: đủ tiên quyết, thiếu, song hành |
 | T09 | F07, F08 | Hàm `fn_giao_nhau`, `fn_lop_trung_lich_sv` | Minh Quang | 13/12 | 2 | Done | Hai buổi cùng thứ, giao tiết, giao tuần trả TRUE; tiết kề không trùng |
 | T10 | F04 | Trigger chống vòng tiên quyết (`WITH RECURSIVE`) | Duy Vũ | 14/12 | 2 | Done | Thêm A cần B rồi B cần A: lần hai bị từ chối |
-| T11 | F03, F05, F06 | Trigger đăng ký học phần: đợt, tiên quyết, tín chỉ | Duy Vũ | 14–15/12 | 3 | Not Started | Báo đúng DK001, DK002 (kèm môn thiếu), DK003; HP chưa mở lớp vẫn ĐK được |
+| T11 | F03, F05, F06 | Trigger đăng ký học phần: đợt, tiên quyết, tín chỉ | Duy Vũ | 14–15/12 | 3 | Done | Báo đúng DK001, DK002 (kèm môn thiếu), DK003; HP chưa mở lớp vẫn ĐK được |
 | T12 | F07 | Trigger xếp lịch: trùng phòng, trùng giảng viên, sức chứa | Minh Quang | 14/12 | 2 | In Progress | Báo đúng DK008 cho cả 3 trường hợp vi phạm |
 | T13 | F08 | Trigger đăng ký lớp (đợt, ĐKHP, 1 lớp/HP, trùng lịch, lớp đầy/hủy, điều chỉnh) + trigger nhập điểm BR33 | Minh Quang | 14–15/12 | 4 | In Progress | Báo đúng DK001, DK004–007; đợt điều chỉnh kiểm lại BR18/19; chặn nhập điểm SV không học lớp |
 | T14 | F02, F10 | View thống kê nhu cầu, `sp_chot_danh_sach` & nâng `06_seed.sql` đạt **≥ 1.000 dòng** bảng chính | Duy Vũ | 15/12 | 3 | Not Started | `sp_chot_danh_sach` hủy lớp thiếu sĩ số (`LOP_BI_HUY`); `dang_ky_hoc_phan`/`dang_ky_lop`/`ket_qua` ≥ 1.000 dòng hợp lý, không hỏng ca demo |

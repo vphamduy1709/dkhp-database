@@ -223,3 +223,85 @@ $$;
 
 COMMENT ON FUNCTION fn_lop_trung_lich_sv(VARCHAR, VARCHAR) IS
     'Các buổi học hiệu lực cùng kỳ của sinh viên bị trùng với lớp định đăng ký (BR23, DK005).';
+
+-- fn_xung_dot_xep_lich(): các xung đột xếp lịch của lớp p_ma_lop (BR14, BR15, BR16).
+--   PHONG      : buổi của lớp giao với buổi khác cùng phòng.
+--   GIANG_VIEN : buổi của lớp giao với buổi khác của cùng giảng viên.
+--   SUC_CHUA   : phòng xếp cho lớp có sức chứa nhỏ hơn si_so_toi_da của lớp.
+-- Chỉ so với lớp MO cùng kỳ; lớp p_ma_lop đã DA_HUY thì không chiếm phòng nên trả rỗng.
+-- Một buổi không bị tính là trùng với chính nó (so theo khóa chính của lich_hoc).
+-- Kết quả xếp PHONG -> GIANG_VIEN -> SUC_CHUA; rỗng = xếp lịch hợp lệ. Trigger T12 và menu PĐT (T23) dùng chung.
+CREATE OR REPLACE FUNCTION fn_xung_dot_xep_lich(p_ma_lop VARCHAR)
+RETURNS TABLE (
+    loai       VARCHAR,
+    ma_lop_kia VARCHAR,
+    thu        SMALLINT,
+    tiet_bd    SMALLINT,
+    tiet_kt    SMALLINT,
+    tuan_bd    SMALLINT,
+    tuan_kt    SMALLINT,
+    ma_phong   VARCHAR,
+    chi_tiet   TEXT
+)
+LANGUAGE sql
+STABLE
+AS $$
+    WITH moi AS (
+        SELECT l.ma_lop, l.ma_hoc_ky, l.ma_gv, l.si_so_toi_da,
+               lh.thu, lh.tiet_bd, lh.tiet_kt, lh.tuan_bd, lh.tuan_kt, lh.ma_phong
+        FROM lop l
+        JOIN lich_hoc lh ON lh.ma_lop = l.ma_lop
+        WHERE l.ma_lop = p_ma_lop
+          AND l.trang_thai = 'MO'
+    ),
+    xung_dot AS (
+        -- BR15: trùng phòng
+        SELECT 1 AS thu_tu, 'PHONG'::VARCHAR AS loai, k.ma_lop AS ma_lop_kia,
+               k.thu, k.tiet_bd, k.tiet_kt, k.tuan_bd, k.tuan_kt, k.ma_phong,
+               format('Lớp %s (T%s, tiết %s-%s) trùng phòng %s với lớp %s (T%s, tiết %s-%s, tuần %s-%s)',
+                      m.ma_lop, m.thu, m.tiet_bd, m.tiet_kt, m.ma_phong,
+                      k.ma_lop, k.thu, k.tiet_bd, k.tiet_kt, k.tuan_bd, k.tuan_kt) AS chi_tiet
+        FROM moi m
+        JOIN lich_hoc k  ON k.ma_phong   = m.ma_phong
+        JOIN lop      lk ON lk.ma_lop    = k.ma_lop
+                        AND lk.ma_hoc_ky = m.ma_hoc_ky
+                        AND lk.trang_thai = 'MO'
+        WHERE NOT (k.ma_lop = m.ma_lop AND k.thu = m.thu AND k.tiet_bd = m.tiet_bd AND k.tuan_bd = m.tuan_bd)
+          AND fn_giao_nhau(m.thu, m.tiet_bd, m.tiet_kt, m.tuan_bd, m.tuan_kt,
+                           k.thu, k.tiet_bd, k.tiet_kt, k.tuan_bd, k.tuan_kt)
+
+        UNION ALL
+
+        -- BR16: trùng giảng viên
+        SELECT 2, 'GIANG_VIEN', k.ma_lop,
+               k.thu, k.tiet_bd, k.tiet_kt, k.tuan_bd, k.tuan_kt, k.ma_phong,
+               format('Giảng viên %s dạy lớp %s (T%s, tiết %s-%s) trùng lịch với lớp %s (T%s, tiết %s-%s, tuần %s-%s, phòng %s)',
+                      m.ma_gv, m.ma_lop, m.thu, m.tiet_bd, m.tiet_kt,
+                      k.ma_lop, k.thu, k.tiet_bd, k.tiet_kt, k.tuan_bd, k.tuan_kt, k.ma_phong)
+        FROM moi m
+        JOIN lop      lk ON lk.ma_gv      = m.ma_gv
+                        AND lk.ma_hoc_ky  = m.ma_hoc_ky
+                        AND lk.trang_thai = 'MO'
+        JOIN lich_hoc k  ON k.ma_lop      = lk.ma_lop
+        WHERE NOT (k.ma_lop = m.ma_lop AND k.thu = m.thu AND k.tiet_bd = m.tiet_bd AND k.tuan_bd = m.tuan_bd)
+          AND fn_giao_nhau(m.thu, m.tiet_bd, m.tiet_kt, m.tuan_bd, m.tuan_kt,
+                           k.thu, k.tiet_bd, k.tiet_kt, k.tuan_bd, k.tuan_kt)
+
+        UNION ALL
+
+        -- BR14: vượt sức chứa phòng
+        SELECT 3, 'SUC_CHUA', NULL,
+               m.thu, m.tiet_bd, m.tiet_kt, m.tuan_bd, m.tuan_kt, m.ma_phong,
+               format('Phòng %s chứa %s chỗ, nhỏ hơn sĩ số tối đa %s của lớp %s',
+                      p.ma_phong, p.suc_chua, m.si_so_toi_da, m.ma_lop)
+        FROM moi m
+        JOIN phong p ON p.ma_phong = m.ma_phong
+        WHERE p.suc_chua < m.si_so_toi_da
+    )
+    SELECT loai, ma_lop_kia, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt, ma_phong, chi_tiet
+    FROM xung_dot
+    ORDER BY thu_tu, ma_lop_kia, thu, tiet_bd;
+$$;
+
+COMMENT ON FUNCTION fn_xung_dot_xep_lich(VARCHAR) IS
+    'Xung đột xếp lịch của một lớp: trùng phòng, trùng giảng viên, vượt sức chứa (BR14, BR15, BR16, DK008).';

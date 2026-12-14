@@ -34,9 +34,9 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 | BR11 | Lớp chỉ mở cho học phần thuộc danh mục, trong học kỳ hợp lệ. PĐT chọn học phần nào mở lớp dựa trên số sinh viên đã đăng ký học phần (BR20) | FK (ma_hp → hoc_phan, ma_hoc_ky → hoc_ky) |
 | BR12 | Sĩ số thỏa 0 < si_so_toi_thieu ≤ si_so_toi_da | CHECK |
 | BR13 | Lịch học hợp lệ: thứ trong tuần hợp lệ, tiet_bd ≤ tiet_kt, tuan_bd ≤ tuan_kt | CHECK |
-| BR14 | Sức chứa phòng ≥ si_so_toi_da của lớp xếp vào phòng đó | Trigger |
-| BR15 ★ | Một phòng không có hai buổi học giao nhau (cùng thứ, giao tiết, giao tuần) | Trigger hoặc exclusion constraint |
-| BR16 ★ | Một giảng viên không dạy hai buổi học giao nhau | Trigger |
+| BR14 | Sức chứa phòng ≥ si_so_toi_da của lớp xếp vào phòng đó | Trigger `trg_lich_hoc_xep_lich`, `trg_lop_xep_lich`, `trg_phong_suc_chua` (giảm sức chứa chỉ xét lớp của kỳ chưa chốt) |
+| BR15 ★ | Một phòng không có hai buổi học giao nhau (cùng thứ, giao tiết, giao tuần) trong cùng kỳ | Trigger `trg_lich_hoc_xep_lich`, `trg_lop_xep_lich` gọi `fn_xung_dot_xep_lich` (exclusion constraint: T36) |
+| BR16 ★ | Một giảng viên không dạy hai buổi học giao nhau trong cùng kỳ | Trigger `trg_lich_hoc_xep_lich`, `trg_lop_xep_lich` gọi `fn_xung_dot_xep_lich` |
 
 ## D. Đăng ký học phần (pha 1)
 

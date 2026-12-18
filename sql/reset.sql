@@ -28,9 +28,8 @@ GRANT USAGE ON SCHEMA public TO PUBLIC;
 \echo '==> Tạo view và procedure (04_views_procedures.sql)...'
 \ir 04_views_procedures.sql
 
--- File bên dưới sẽ được mở khóa khi hoàn thành T16:
--- \echo '==> Phân quyền dkhp_app (05_roles.sql)...'
--- \ir 05_roles.sql
+\echo '==> Phân quyền dkhp_app và role_giang_vien (05_roles.sql)...'
+\ir 05_roles.sql
 
 \echo '==> [3/3] Nạp dữ liệu mẫu (06_seed.sql)...'
 \ir 06_seed.sql

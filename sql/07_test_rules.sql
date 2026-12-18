@@ -855,3 +855,134 @@ END $$;
 ROLLBACK;
 
 \echo '==> T14: đạt 18/18 ca'
+
+-- =============================================================================
+-- T16: phân quyền 2 vai trò dkhp_app và role_giang_vien (BR28, BR35)
+-- =============================================================================
+\echo '==> T16: phân quyền dkhp_app và role_giang_vien'
+
+-- Hàm hỗ trợ tạm: chuyển sang vai trò p_role bằng SET LOCAL ROLE, chạy p_sql rồi luôn hoàn tác.
+-- Nhờ khối EXCEPTION tạo subtransaction ngầm, cả lệnh lẫn SET LOCAL ROLE đều tự hoàn tác sạch.
+CREATE FUNCTION pg_temp.thu_lenh_vai_tro(p_role TEXT, p_sql TEXT)
+RETURNS TEXT
+LANGUAGE plpgsql
+AS $$
+DECLARE
+    v_state  TEXT;
+    v_detail TEXT;
+    v_msg    TEXT;
+BEGIN
+    EXECUTE format('SET LOCAL ROLE %I', p_role);
+    EXECUTE p_sql;
+    RAISE EXCEPTION 'hoàn tác' USING ERRCODE = 'TT000';
+EXCEPTION WHEN OTHERS THEN
+    GET STACKED DIAGNOSTICS v_state  = RETURNED_SQLSTATE,
+                            v_detail = PG_EXCEPTION_DETAIL,
+                            v_msg    = MESSAGE_TEXT;
+    IF v_state = 'TT000' THEN
+        RETURN 'OK';
+    END IF;
+    RETURN v_state || ':' || COALESCE(v_detail, '') || ':' || v_msg;
+END;
+$$;
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- T16-01: Thuộc tính 2 role (dkhp_app có LOGIN, không SUPERUSER; role_giang_vien là group role)
+    ASSERT (SELECT rolcanlogin AND NOT rolsuper FROM pg_roles WHERE rolname = 'dkhp_app'),
+        'T16-01a dkhp_app phải có LOGIN và không phải SUPERUSER';
+    ASSERT (SELECT NOT rolcanlogin AND NOT rolsuper FROM pg_roles WHERE rolname = 'role_giang_vien'),
+        'T16-01b role_giang_vien phải là group role (không LOGIN, không SUPERUSER)';
+
+    -- T16-02: Metadata quyền của dkhp_app (BR28: không có DELETE)
+    ASSERT has_table_privilege('dkhp_app', 'dang_ky_lop', 'SELECT')
+       AND has_table_privilege('dkhp_app', 'dang_ky_lop', 'INSERT')
+       AND has_table_privilege('dkhp_app', 'dang_ky_lop', 'UPDATE')
+       AND NOT has_table_privilege('dkhp_app', 'dang_ky_lop', 'DELETE')
+       AND NOT has_table_privilege('dkhp_app', 'dang_ky_hoc_phan', 'DELETE')
+       AND NOT has_table_privilege('dkhp_app', 'ket_qua', 'DELETE'),
+        'T16-02 dkhp_app phải có SELECT/INSERT/UPDATE và không có DELETE';
+
+    -- T16-03: dkhp_app đọc view nghiệp vụ
+    v := pg_temp.thu_lenh_vai_tro('dkhp_app', $q$SELECT * FROM v_thong_ke_nhu_cau_hp LIMIT 1$q$);
+    ASSERT v = 'OK', format('T16-03 dkhp_app đọc view: mong đợi OK, nhận %s', v);
+
+    -- T16-04: dkhp_app INSERT vào dang_ky_lop (kiểm luôn quyền sequence BIGSERIAL và trigger)
+    v := pg_temp.thu_lenh_vai_tro('dkhp_app',
+        $q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV005', '20261-IT3170-01')$q$);
+    ASSERT v = 'OK', format('T16-04 dkhp_app INSERT dang_ky_lop: mong đợi OK, nhận %s', v);
+
+    -- T16-05: dkhp_app hủy đăng ký bằng UPDATE trang_thai = DA_HUY (BR28)
+    v := pg_temp.thu_lenh_vai_tro('dkhp_app',
+        $q$UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+           WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01'$q$);
+    ASSERT v = 'OK', format('T16-05 dkhp_app UPDATE DA_HUY: mong đợi OK, nhận %s', v);
+
+    -- T16-06 & T16-07: dkhp_app DELETE bị chặn với SQLSTATE 42501 (BR28)
+    v := pg_temp.thu_lenh_vai_tro('dkhp_app',
+        $q$DELETE FROM dang_ky_lop WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01'$q$);
+    ASSERT v LIKE '42501:%', format('T16-06 dkhp_app DELETE dang_ky_lop: mong đợi 42501, nhận %s', v);
+
+    v := pg_temp.thu_lenh_vai_tro('dkhp_app',
+        $q$DELETE FROM dang_ky_hoc_phan WHERE ma_sv = 'SV001' AND ma_hp = 'IT3080' AND ma_hoc_ky = '20261'$q$);
+    ASSERT v LIKE '42501:%', format('T16-07 dkhp_app DELETE dang_ky_hoc_phan: mong đợi 42501, nhận %s', v);
+
+    -- T16-08: Metadata quyền của role_giang_vien (BR35)
+    ASSERT has_table_privilege('role_giang_vien', 'lop', 'SELECT')
+       AND has_table_privilege('role_giang_vien', 'ket_qua', 'SELECT')
+       AND has_table_privilege('role_giang_vien', 'ket_qua', 'INSERT')
+       AND NOT has_table_privilege('role_giang_vien', 'ket_qua', 'DELETE')
+       AND NOT has_table_privilege('role_giang_vien', 'lop', 'INSERT')
+       AND NOT has_table_privilege('role_giang_vien', 'lop', 'UPDATE')
+       AND NOT has_table_privilege('role_giang_vien', 'lop', 'DELETE'),
+        'T16-08 role_giang_vien phải đúng quyền trên lop và ket_qua';
+
+    -- T16-09: role_giang_vien xem lớp được phân công
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$SELECT ma_lop, ma_hp FROM lop WHERE ma_gv = 'GV001'$q$);
+    ASSERT v = 'OK', format('T16-09 role_giang_vien SELECT lop: mong đợi OK, nhận %s', v);
+
+    -- T16-10: role_giang_vien nhập điểm mới (kiểm luôn DEFAULT fn_now(), cau_hinh và trigger BR33)
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$INSERT INTO ket_qua (ma_sv, ma_lop, diem) VALUES ('SV001', '20261-IT3090-01', 8.50)$q$);
+    ASSERT v = 'OK', format('T16-10 role_giang_vien INSERT ket_qua: mong đợi OK, nhận %s', v);
+
+    -- T16-11: role_giang_vien sửa điểm hợp lệ
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$UPDATE ket_qua SET diem = 9.25 WHERE ma_sv = 'SV001' AND ma_lop = '20252-IT3011-01'$q$);
+    ASSERT v = 'OK', format('T16-11 role_giang_vien UPDATE diem: mong đợi OK, nhận %s', v);
+
+    -- T16-12: role_giang_vien không được sửa khóa chính ma_sv của ket_qua
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$UPDATE ket_qua SET ma_sv = 'SV002' WHERE ma_sv = 'SV001' AND ma_lop = '20252-IT3011-01'$q$);
+    ASSERT v LIKE '42501:%', format('T16-12 role_giang_vien UPDATE ma_sv: mong đợi 42501, nhận %s', v);
+
+    -- T16-13: role_giang_vien không được DELETE trên ket_qua
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$DELETE FROM ket_qua WHERE ma_sv = 'SV001' AND ma_lop = '20252-IT3011-01'$q$);
+    ASSERT v LIKE '42501:%', format('T16-13 role_giang_vien DELETE ket_qua: mong đợi 42501, nhận %s', v);
+
+    -- T16-14: role_giang_vien không được sửa bảng lop
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$UPDATE lop SET si_so_toi_da = 99 WHERE ma_lop = '20261-IT3090-01'$q$);
+    ASSERT v LIKE '42501:%', format('T16-14 role_giang_vien UPDATE lop: mong đợi 42501, nhận %s', v);
+
+    -- T16-15: role_giang_vien không được thêm danh mục hoc_phan
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$INSERT INTO hoc_phan VALUES ('IT9999', 'Môn thử', 3)$q$);
+    ASSERT v LIKE '42501:%', format('T16-15 role_giang_vien INSERT hoc_phan: mong đợi 42501, nhận %s', v);
+
+    -- T16-16: role_giang_vien không được sửa bảng cau_hinh
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$UPDATE cau_hinh SET gia_tri = '1.0' WHERE khoa = 'diem_dat'$q$);
+    ASSERT v LIKE '42501:%', format('T16-16 role_giang_vien UPDATE cau_hinh: mong đợi 42501, nhận %s', v);
+
+    -- T16-17: role_giang_vien không được đọc dang_ky_hoc_phan
+    v := pg_temp.thu_lenh_vai_tro('role_giang_vien',
+        $q$SELECT * FROM dang_ky_hoc_phan LIMIT 1$q$);
+    ASSERT v LIKE '42501:%', format('T16-17 role_giang_vien SELECT dang_ky_hoc_phan: mong đợi 42501, nhận %s', v);
+END $$;
+
+\echo '==> T16: đạt 17/17 ca'

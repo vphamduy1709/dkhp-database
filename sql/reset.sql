@@ -25,9 +25,10 @@ GRANT USAGE ON SCHEMA public TO PUBLIC;
 \echo '==> Tạo trigger nghiệp vụ (03_triggers.sql)...'
 \ir 03_triggers.sql
 
--- Các file bên dưới sẽ được mở khóa lần lượt khi hoàn thành T14–T16:
--- \echo '==> Tạo view và procedure (04_views_procedures.sql)...'
--- \ir 04_views_procedures.sql
+\echo '==> Tạo view và procedure (04_views_procedures.sql)...'
+\ir 04_views_procedures.sql
+
+-- File bên dưới sẽ được mở khóa khi hoàn thành T16:
 -- \echo '==> Phân quyền dkhp_app (05_roles.sql)...'
 -- \ir 05_roles.sql
 

@@ -534,6 +534,174 @@ ROLLBACK;
 \echo '==> T11: đạt 10/10 ca'
 
 -- =============================================================================
+-- T13: trigger đăng ký lớp & nhập điểm (BR09, BR21–BR27, BR33)
+-- =============================================================================
+\echo '==> T13: fn_so_cho_con'
+
+DO $$
+BEGIN
+    -- IT3170-01: tối đa 3, đang có SV001, SV004 -> còn 1 chỗ cuối
+    ASSERT fn_so_cho_con('20261-IT3170-01') = 1,
+        format('T13-01 IT3170-01: mong đợi 1 chỗ, nhận %s', fn_so_cho_con('20261-IT3170-01'));
+    -- IT3080-01: tối đa 40, SV001 + SV004 hiệu lực, SV006 đã DA_HUY không tính -> 38
+    ASSERT fn_so_cho_con('20261-IT3080-01') = 38,
+        format('T13-02 IT3080-01 bỏ đăng ký đã hủy: mong đợi 38, nhận %s', fn_so_cho_con('20261-IT3080-01'));
+END $$;
+
+\echo '==> T13: đợt LOP_CHINH_THUC (đồng hồ 2026-08-15)'
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- DK007: lớp 20261-IT1110-01 đã hủy
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV001', '20261-IT1110-01')$q$);
+    ASSERT v LIKE 'DK007:LOP_DA_HUY:%', format('T13-03 lớp đã hủy: mong đợi DK007, nhận %s', v);
+
+    -- DK004: SV003 chưa đăng ký học phần IT3011 trong 20261
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV003', '20261-IT3011-01')$q$);
+    ASSERT v LIKE 'DK004:CHUA_DKHP:%IT3011%', format('T13-04 chưa ĐKHP: mong đợi DK004, nhận %s', v);
+
+    -- BR22: SV001 đã có 20261-IT3090-01, đăng ký thêm 20261-IT3090-02
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV001', '20261-IT3090-02')$q$);
+    ASSERT v LIKE '23514:MOT_LOP_MOI_HP:%20261-IT3090-01%',
+        format('T13-05 hai lớp cùng học phần: mong đợi 23514:MOT_LOP_MOI_HP, nhận %s', v);
+
+    -- BR22 qua UPDATE: SV006 mở lại đăng ký IT3080-01 đã hủy trong khi đang học IT3080-02
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_lop SET trang_thai = 'DA_DANG_KY'
+                             WHERE ma_sv = 'SV006' AND ma_lop = '20261-IT3080-01'$q$);
+    ASSERT v LIKE '23514:MOT_LOP_MOI_HP:%', format('T13-06 mở lại bản ghi đã hủy: mong đợi 23514, nhận %s', v);
+
+    -- Hợp lệ: SV005 đã ĐKHP IT3170, trống lịch T4 1-3 -> lấy chỗ cuối của IT3170-01
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV005', '20261-IT3170-01')$q$);
+    ASSERT v = 'OK', format('T13-07 lấy chỗ cuối: mong đợi OK, nhận %s', v);
+
+    -- Hủy lớp trong đợt chính thức: hợp lệ
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+                             WHERE ma_sv = 'SV002' AND ma_lop = '20261-IT3100-01'$q$);
+    ASSERT v = 'OK', format('T13-08 hủy lớp trong đợt chính thức: mong đợi OK, nhận %s', v);
+END $$;
+
+-- DK006: SV005 lấy chỗ cuối thì SV006 (cũng đã ĐKHP IT3170, trống lịch) bị từ chối.
+BEGIN;
+INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV005', '20261-IT3170-01');
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    ASSERT fn_so_cho_con('20261-IT3170-01') = 0,
+        format('T13-09 IT3170-01 sau khi đầy: mong đợi 0, nhận %s', fn_so_cho_con('20261-IT3170-01'));
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV006', '20261-IT3170-01')$q$);
+    ASSERT v LIKE 'DK006:LOP_DAY:%', format('T13-10 lớp đầy: mong đợi DK006, nhận %s', v);
+END $$;
+ROLLBACK;
+
+-- Hủy rồi đăng ký lại cùng lớp (BR28: bản ghi DA_HUY giữ lại làm lịch sử, UNIQUE có điều kiện cho phép).
+BEGIN;
+UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+WHERE ma_sv = 'SV002' AND ma_lop = '20261-IT3100-01';
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV002', '20261-IT3100-01')$q$);
+    ASSERT v = 'OK', format('T13-11 đăng ký lại sau khi hủy: mong đợi OK, nhận %s', v);
+END $$;
+ROLLBACK;
+
+\echo '==> T13: ngoài đợt đăng ký lớp (đồng hồ 2026-08-05, đợt HOC_PHAN)'
+
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-05 09:00:00' WHERE khoa = 'ngay_he_thong';
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV005', '20261-IT3170-01')$q$);
+    ASSERT v LIKE 'DK001:NGOAI_DOT:%', format('T13-12 đăng ký lớp ngoài đợt: mong đợi DK001, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+                             WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3080-01'$q$);
+    ASSERT v LIKE 'DK001:NGOAI_DOT:%', format('T13-13 hủy lớp ngoài đợt: mong đợi DK001, nhận %s', v);
+
+    -- Chốt danh sách chuyển sang LOP_BI_HUY: không phụ thuộc đợt
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_lop SET trang_thai = 'LOP_BI_HUY'
+                             WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3080-01'$q$);
+    ASSERT v = 'OK', format('T13-14 chuyển LOP_BI_HUY ngoài đợt: mong đợi OK, nhận %s', v);
+END $$;
+ROLLBACK;
+
+\echo '==> T13: đợt DIEU_CHINH (đồng hồ 2026-08-25)'
+
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-25 09:00:00' WHERE khoa = 'ngay_he_thong';
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- Đợt điều chỉnh không cần ĐKHP: SV009 đạt IT1110 -> đăng ký IT3100-02
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV009', '20261-IT3100-02')$q$);
+    ASSERT v = 'OK', format('T13-15 điều chỉnh không cần ĐKHP: mong đợi OK, nhận %s', v);
+
+    -- DK002: SV003 trượt IT1110 (3.5) -> đăng ký lớp IT3011-01
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV003', '20261-IT3011-01')$q$);
+    ASSERT v LIKE 'DK002:TIEN_QUYET:%IT1110%', format('T13-16 điều chỉnh thiếu tiên quyết: mong đợi DK002, nhận %s', v);
+
+    -- DK005: IT3100-01 (T3 2-4) trùng IT3090-01 (T3 1-3) của SV001
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV001', '20261-IT3100-01')$q$);
+    ASSERT v LIKE 'DK005:TRUNG_LICH:%20261-IT3090-01%thứ 3%',
+        format('T13-17 trùng lịch: mong đợi DK005 kèm lớp và khung giờ, nhận %s', v);
+
+    -- Tiết kề nhau: IT3100-02 (T6 1-3) kề IT3090-01 (T6 4-6) của SV001
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV001', '20261-IT3100-02')$q$);
+    ASSERT v = 'OK', format('T13-18 tiết kề nhau: mong đợi OK, nhận %s', v);
+END $$;
+
+-- DK003: SV004 đang học 11 TC theo lớp; MI1141-01 (4 TC) -> 15. Hạ tc_max để thử biên.
+UPDATE hoc_ky SET tc_max = 12 WHERE ma_hoc_ky = '20261';
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV004', '20261-MI1141-01')$q$);
+    ASSERT v LIKE 'DK003:VUOT_TIN_CHI:%15/12%', format('T13-19 vượt tín chỉ 15/12: mong đợi DK003, nhận %s', v);
+END $$;
+UPDATE hoc_ky SET tc_max = 15 WHERE ma_hoc_ky = '20261';
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV004', '20261-MI1141-01')$q$);
+    ASSERT v = 'OK', format('T13-20 tổng đúng bằng tc_max 15: mong đợi OK, nhận %s', v);
+END $$;
+ROLLBACK;
+
+\echo '==> T13: nhập điểm (BR33)'
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- SV003 không học lớp 20261-IT3011-01
+    v := pg_temp.thu_lenh($q$INSERT INTO ket_qua (ma_sv, ma_lop, diem) VALUES ('SV003', '20261-IT3011-01', 8)$q$);
+    ASSERT v LIKE '23514:KHONG_HOC_LOP:%', format('T13-21 SV không học lớp: mong đợi 23514, nhận %s', v);
+
+    -- SV006 đã hủy lớp 20261-IT3080-01
+    v := pg_temp.thu_lenh($q$INSERT INTO ket_qua (ma_sv, ma_lop, diem) VALUES ('SV006', '20261-IT3080-01', 8)$q$);
+    ASSERT v LIKE '23514:KHONG_HOC_LOP:%', format('T13-22 đăng ký đã hủy: mong đợi 23514, nhận %s', v);
+
+    -- SV002 đang học 20261-IT3011-01
+    v := pg_temp.thu_lenh($q$INSERT INTO ket_qua (ma_sv, ma_lop, diem) VALUES ('SV002', '20261-IT3011-01', 8)$q$);
+    ASSERT v = 'OK', format('T13-23 nhập điểm hợp lệ: mong đợi OK, nhận %s', v);
+
+    -- Sửa điểm đã có: không kiểm lại
+    v := pg_temp.thu_lenh($q$UPDATE ket_qua SET diem = 9 WHERE ma_sv = 'SV001' AND ma_lop = '20251-IT1110-01'$q$);
+    ASSERT v = 'OK', format('T13-24 sửa điểm: mong đợi OK, nhận %s', v);
+END $$;
+
+\echo '==> T13: đạt 24/24 ca'
+
+-- =============================================================================
 -- T14: v_thong_ke_nhu_cau_hp, sp_huy_dkhp, sp_chot_danh_sach & seed >= 1.000 dòng
 -- =============================================================================
 \echo '==> T14: v_thong_ke_nhu_cau_hp, sp_huy_dkhp, sp_chot_danh_sach & seed >= 1.000 dòng'

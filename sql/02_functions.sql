@@ -223,6 +223,27 @@ $$;
 COMMENT ON FUNCTION fn_lop_trung_lich_sv(VARCHAR, VARCHAR) IS
     'Các buổi học hiệu lực cùng kỳ của sinh viên bị trùng với lớp định đăng ký (BR23, DK005).';
 
+-- fn_so_cho_con(): số chỗ còn trống của lớp (BR24).
+-- = si_so_toi_da - số đăng ký hiệu lực (DA_DANG_KY). Sĩ số hiện tại không lưu (3NF) nên đếm mỗi lần.
+-- Lớp không tồn tại thì trả NULL. Trigger T13, view lớp còn chỗ (T15) và ứng dụng Java dùng chung.
+CREATE OR REPLACE FUNCTION fn_so_cho_con(p_ma_lop VARCHAR)
+RETURNS INTEGER
+LANGUAGE sql
+STABLE
+AS $$
+    SELECT l.si_so_toi_da - (
+               SELECT COUNT(*)
+               FROM dang_ky_lop dkl
+               WHERE dkl.ma_lop     = l.ma_lop
+                 AND dkl.trang_thai = 'DA_DANG_KY'
+           )::INTEGER
+    FROM lop l
+    WHERE l.ma_lop = p_ma_lop;
+$$;
+
+COMMENT ON FUNCTION fn_so_cho_con(VARCHAR) IS
+    'Số chỗ còn trống của lớp: si_so_toi_da trừ số đăng ký DA_DANG_KY (BR24, DK006).';
+
 -- fn_xung_dot_xep_lich(): các xung đột xếp lịch của lớp p_ma_lop (BR14, BR15, BR16).
 --   PHONG      : buổi của lớp giao với buổi khác cùng phòng.
 --   GIANG_VIEN : buổi của lớp giao với buổi khác của cùng giảng viên.

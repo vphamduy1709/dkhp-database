@@ -78,13 +78,14 @@ Trigger báo bằng `RAISE EXCEPTION ... USING ERRCODE`; ứng dụng đọc `ge
 
 ## 7. Ứng dụng CLI Java JDBC (rút gọn theo tiêu chí đánh giá)
 
+- Mã nguồn trong `java/`, cách cài và chạy xem [java/README.md](../java/README.md).
 - Kiến trúc gọn: `Db.java`, `db.properties` (không commit mật khẩu), `ErrorMapper.java`, `App.java` (menu 1 cấp trên Terminal).
 - Quy tắc code: mọi giá trị người dùng truyền qua `PreparedStatement` (`?`), dùng `try-with-resources`, kết nối bằng `dkhp_app`.
 - **4–5 chức năng tiêu biểu chạy trực tiếp trên Terminal** (vượt mức tối thiểu ≥ 3 truy vấn của Tiêu chí 3):
   1. Tra cứu danh sách lớp mở & số chỗ còn lại theo học kỳ / từ khóa (`SELECT + JOIN`).
-  2. Xem bảng điểm & tính GPA của một sinh viên (`SELECT + GROUP BY`).
-  3. Thống kê nhu cầu đăng ký học phần theo học kỳ (`SELECT + GROUP BY + HAVING`).
-  4. Đăng ký lớp cho sinh viên (`INSERT` kích hoạt trigger và `ErrorMapper` dịch lỗi DK001–DK009 ra tiếng Việt).
+  2. Xem bảng điểm & tính GPA của một sinh viên (`SELECT + GROUP BY`). GPA thang 10, hệ số tín chỉ, môn học lại lấy điểm cao nhất, tính cả môn không đạt.
+  3. Thống kê nhu cầu đăng ký học phần theo học kỳ và số sinh viên tối thiểu (view `v_thong_ke_nhu_cau_hp`).
+  4. Đăng ký lớp cho sinh viên (`INSERT` kích hoạt trigger và `ErrorMapper` dịch lỗi DK001–DK009 ra tiếng Việt); cảnh báo nếu tổng tín chỉ dưới `tc_min` (BR19).
   5. *(Tùy chọn)* Xem thời khóa biểu tuần của sinh viên từ view TKB.
 
 ## 8. Sản phẩm nộp & Tiêu chí nghiệm thu (theo Hướng dẫn đánh giá cuối kỳ)

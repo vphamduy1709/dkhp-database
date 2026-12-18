@@ -1,0 +1,4 @@
+# Sao chép thành db.properties rồi sửa cho khớp máy mình. KHÔNG commit db.properties.
+url=jdbc:postgresql://localhost:5432/ten_csdl
+user=dkhp_app
+password=

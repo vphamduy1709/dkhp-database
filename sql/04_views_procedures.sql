@@ -153,3 +153,109 @@ COMMENT ON PROCEDURE sp_chot_danh_sach(VARCHAR) IS
 -- =============================================================================
 -- F09 / F10 (T15 - Minh Quang): VIEW TKB / LỚP CÒN CHỖ & PROCEDURE HỦY / ĐỔI LỚP
 -- =============================================================================
+
+-- 1. v_tkb_sinh_vien: thời khóa biểu, mỗi buổi học một dòng.
+-- Chỉ lấy đăng ký hiệu lực (DA_DANG_KY) ở lớp đang mở (MO).
+-- Dùng: SELECT * FROM v_tkb_sinh_vien WHERE ma_sv = ... AND ma_hoc_ky = ... ORDER BY thu, tiet_bd;
+CREATE OR REPLACE VIEW v_tkb_sinh_vien AS
+SELECT sv.ma_sv,
+       sv.ho_ten,
+       l.ma_hoc_ky,
+       l.ma_lop,
+       hp.ma_hp,
+       hp.ten_hp,
+       lh.thu,
+       lh.tiet_bd,
+       lh.tiet_kt,
+       lh.tuan_bd,
+       lh.tuan_kt,
+       lh.ma_phong,
+       gv.ho_ten AS ten_gv
+FROM dang_ky_lop dkl
+JOIN sinh_vien  sv ON sv.ma_sv  = dkl.ma_sv
+JOIN lop        l  ON l.ma_lop  = dkl.ma_lop
+JOIN hoc_phan   hp ON hp.ma_hp  = l.ma_hp
+JOIN giang_vien gv ON gv.ma_gv  = l.ma_gv
+JOIN lich_hoc   lh ON lh.ma_lop = l.ma_lop
+WHERE dkl.trang_thai = 'DA_DANG_KY'
+  AND l.trang_thai   = 'MO';
+
+COMMENT ON VIEW v_tkb_sinh_vien IS
+    'Thời khóa biểu sinh viên theo học kỳ, mỗi buổi học một dòng; chỉ lớp đang hiệu lực.';
+
+-- 2. v_lop_con_cho (BR24): lớp còn đăng ký được, tức lớp MO, học kỳ chưa chốt và còn chỗ trống.
+CREATE OR REPLACE VIEW v_lop_con_cho AS
+SELECT l.ma_hoc_ky,
+       l.ma_lop,
+       hp.ma_hp,
+       hp.ten_hp,
+       hp.so_tin_chi,
+       gv.ho_ten AS ten_gv,
+       l.si_so_toi_da,
+       fn_so_cho_con(l.ma_lop) AS so_cho_con
+FROM lop l
+JOIN hoc_ky     hk ON hk.ma_hoc_ky = l.ma_hoc_ky
+JOIN hoc_phan   hp ON hp.ma_hp     = l.ma_hp
+JOIN giang_vien gv ON gv.ma_gv     = l.ma_gv
+WHERE l.trang_thai = 'MO'
+  AND NOT hk.da_chot
+  AND fn_so_cho_con(l.ma_lop) > 0;
+
+COMMENT ON VIEW v_lop_con_cho IS
+    'Lớp đang mở còn chỗ trống ở học kỳ chưa chốt danh sách (BR24).';
+
+-- 3. sp_doi_lop (BR29 - Procedure CALL cá nhân của Minh Quang):
+-- Đổi sang lớp khác của cùng học phần: hủy lớp cũ rồi đăng ký lớp mới.
+-- Nguyên tử: mọi kiểm tra (đợt, lớp hủy, trùng lịch, lớp đầy, đã chốt) do trigger T13/T15 làm ở bước 3, 4;
+-- trigger ném lỗi thì cả lệnh CALL bị hoàn tác nên sinh viên vẫn giữ lớp cũ. Không COMMIT trong procedure.
+CREATE OR REPLACE PROCEDURE sp_doi_lop(
+    p_ma_sv      VARCHAR,
+    p_ma_lop_cu  VARCHAR,
+    p_ma_lop_moi VARCHAR
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    -- 1. Hai lớp phải khác nhau, cùng học phần và cùng học kỳ
+    IF NOT EXISTS (
+        SELECT 1
+        FROM lop cu
+        JOIN lop moi ON moi.ma_hp     = cu.ma_hp
+                    AND moi.ma_hoc_ky = cu.ma_hoc_ky
+                    AND moi.ma_lop   <> cu.ma_lop
+        WHERE cu.ma_lop  = p_ma_lop_cu
+          AND moi.ma_lop = p_ma_lop_moi
+    ) THEN
+        RAISE EXCEPTION 'Không đổi được từ lớp % sang lớp %: phải là hai lớp khác nhau của cùng học phần, cùng học kỳ',
+            p_ma_lop_cu, p_ma_lop_moi
+            USING ERRCODE = '23514', DETAIL = 'KHAC_HOC_PHAN';
+    END IF;
+
+    -- 2. Khóa cả hai lớp theo thứ tự mã (BR25): hai sinh viên đổi chéo A->B và B->A
+    --    cùng khóa lớp nhỏ trước nên chỉ chờ nhau, không bị deadlock (40P01)
+    PERFORM 1
+    FROM lop
+    WHERE ma_lop IN (p_ma_lop_cu, p_ma_lop_moi)
+    ORDER BY ma_lop
+    FOR UPDATE;
+
+    -- 3. Hủy lớp cũ: đổi trạng thái, không xóa (BR28)
+    UPDATE dang_ky_lop
+    SET trang_thai = 'DA_HUY'
+    WHERE ma_sv      = p_ma_sv
+      AND ma_lop     = p_ma_lop_cu
+      AND trang_thai = 'DA_DANG_KY';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Sinh viên % không có đăng ký hiệu lực ở lớp %', p_ma_sv, p_ma_lop_cu
+            USING ERRCODE = 'P0002';
+    END IF;
+
+    -- 4. Đăng ký lớp mới
+    INSERT INTO dang_ky_lop (ma_sv, ma_lop)
+    VALUES (p_ma_sv, p_ma_lop_moi);
+END;
+$$;
+
+COMMENT ON PROCEDURE sp_doi_lop(VARCHAR, VARCHAR, VARCHAR) IS
+    'Đổi lớp trong cùng học phần: hủy lớp cũ và đăng ký lớp mới cùng thành công hoặc giữ nguyên lớp cũ (BR29).';

@@ -45,8 +45,8 @@ Mục tiêu: `reset.sql` và `07_test_rules.sql` chạy sạch trên cả 2 máy
 | T12 | F07 | Trigger xếp lịch: trùng phòng, trùng giảng viên, sức chứa | Minh Quang | 14/12 | 2 | Done | Báo đúng DK008 cho cả 3 trường hợp vi phạm |
 | T13 | F08 | Trigger đăng ký lớp (đợt, ĐKHP, 1 lớp/HP, trùng lịch, lớp đầy/hủy, điều chỉnh) + trigger nhập điểm BR33 | Minh Quang | 14–15/12 | 4 | Done | Báo đúng DK001, DK004–007; đợt điều chỉnh kiểm lại BR18/19; chặn nhập điểm SV không học lớp |
 | T14 | F02, F10 | View thống kê nhu cầu, `sp_huy_dkhp`, `sp_chot_danh_sach` & nâng `06_seed.sql` đạt **≥ 1.000 dòng** bảng chính | Duy Vũ | 15/12 | 3 | Done | `sp_chot_danh_sach` hủy lớp thiếu sĩ số (`LOP_BI_HUY`); `sinh_vien`/`dang_ky_hoc_phan`/`dang_ky_lop`/`ket_qua` ≥ 1.000 dòng hợp lý, không hỏng ca demo |
-| T15 | F09, F10 | View TKB/lớp còn chỗ, trigger chặn sửa sau chốt (DK009) & procedure riêng của Minh Quang (`sp_huy_dang_ky_lop` hoặc `sp_doi_lop`) | Minh Quang | 15/12 | 3 | Not Started | SV sửa ĐK sau chốt bị DK009; procedure cập nhật gọi được bằng `CALL` |
-| T16 | F12, F18 | `05_roles.sql` (`dkhp_app` của Minh Quang + `role_giang_vien` của Duy Vũ), mở khóa full `reset.sql` & viết `07_test_rules.sql` | Cả hai | 15/12 | 2 | Not Started | `dkhp_app` bị 42501 khi DELETE; `role_giang_vien` đúng quyền; `reset.sql` + `07_test_rules.sql` chạy sạch trên cả 2 máy |
+| T15 | F09, F10 | View TKB/lớp còn chỗ, trigger chặn sửa sau chốt (DK009) & procedure riêng của Minh Quang (`sp_doi_lop`) | Minh Quang | 15/12 | 3 | Done | SV sửa ĐK sau chốt bị DK009; procedure cập nhật gọi được bằng `CALL` |
+| T16 | F12, F18 | `05_roles.sql` (`dkhp_app` của Minh Quang + `role_giang_vien` của Duy Vũ), mở khóa full `reset.sql` & viết `07_test_rules.sql` | Cả hai | 15/12 | 2 | Done | `dkhp_app` bị 42501 khi DELETE; `role_giang_vien` đúng quyền; `reset.sql` + `07_test_rules.sql` chạy sạch trên cả 2 máy |
 
 ## Sprint 2 (16/12 – 20/12): Java gọn, 40 câu + Video, Hồ sơ PDF (nộp 19/12) & Luyện bảo vệ (20/12)
 
@@ -70,10 +70,10 @@ Mục tiêu: Hoàn thành và **nộp đủ 6 hạng mục trước 23h59 ngày 
 | --- | --- | --- | --- |
 | 1 | Truy vấn lồng (A) | SV có điểm TB cao hơn TB ngành | Học phần chưa mở lớp dù có SV đăng ký |
 | 2 | CTE `WITH` (A) | Tính GPA và xếp hạng SV theo ngành | Thống kê tỉ lệ lấp đầy lớp theo học kỳ |
-| 3 | View (A) | `v_thong_ke_nhu_cau_hp` + `SELECT` | `v_tkb_sinh_vien` (hoặc `v_lop_con_cho`) + `SELECT` |
+| 3 | View (A) | `v_thong_ke_nhu_cau_hp` + `SELECT` | `v_tkb_sinh_vien` + `SELECT` |
 | 4 | Index (A) | Index trên `dang_ky_hoc_phan` (≥ 1.000 dòng) + `EXPLAIN` | Index trên `ket_qua`/`dang_ky_lop` (≥ 1.000 dòng) + `EXPLAIN` |
 | 5 | Function (B) | `fn_tong_tin_chi(p_ma_sv, p_ma_hk)` | `fn_so_cho_con(p_ma_lop)` hoặc `fn_diem_tb_sv(p_ma_sv)` |
-| 6 | Procedure `CALL` (B) | `sp_huy_dkhp(p_ma_sv, p_ma_hp, p_ma_hk)` | `sp_huy_dang_ky_lop(...)` hoặc `sp_doi_lop(...)` |
+| 6 | Procedure `CALL` (B) | `sp_huy_dkhp(p_ma_sv, p_ma_hp, p_ma_hk)` | `sp_doi_lop(p_ma_sv, p_ma_lop_cu, p_ma_lop_moi)` |
 | 7 | Trigger + minh chứng (B) | Trigger kiểm tra vượt tín chỉ tối đa khi ĐKHP | Trigger kiểm tra lớp đầy / lớp hủy / trùng lịch khi ĐK lớp |
 | 8 | Transaction + minh chứng hủy (B) | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) chốt/cập nhật ĐKHP | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) đăng ký/đổi lớp khóa `FOR UPDATE` |
 | 9 | Role/Permission (B) | Tạo `role_giang_vien`, `GRANT`/`REVOKE` trên `ket_qua`, `lop` | Tạo `dkhp_app`, `GRANT` SELECT/INSERT/UPDATE, `REVOKE` DELETE |

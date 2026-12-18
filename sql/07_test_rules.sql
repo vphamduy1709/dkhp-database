@@ -857,6 +857,188 @@ ROLLBACK;
 \echo '==> T14: đạt 18/18 ca'
 
 -- =============================================================================
+-- T15: v_tkb_sinh_vien, v_lop_con_cho, sp_doi_lop & chặn sửa sau chốt (BR24, BR29, BR32)
+-- =============================================================================
+\echo '==> T15: v_tkb_sinh_vien, v_lop_con_cho'
+
+DO $$
+DECLARE
+    n INTEGER;
+BEGIN
+    -- SV001 học 4 lớp, riêng IT3090-01 có 2 buổi/tuần -> 5 dòng
+    SELECT count(*) INTO n FROM v_tkb_sinh_vien WHERE ma_sv = 'SV001' AND ma_hoc_ky = '20261';
+    ASSERT n = 5, format('T15-01 TKB SV001: mong đợi 5 buổi, nhận %s', n);
+
+    -- SV006 đã hủy IT3080-01, đang học IT3080-02
+    SELECT count(*) INTO n FROM v_tkb_sinh_vien WHERE ma_sv = 'SV006' AND ma_lop = '20261-IT3080-01';
+    ASSERT n = 0, format('T15-02 TKB bỏ lớp đã hủy: mong đợi 0, nhận %s', n);
+
+    -- IT3170-01 còn đúng 1 chỗ cuối
+    SELECT so_cho_con INTO n FROM v_lop_con_cho WHERE ma_lop = '20261-IT3170-01';
+    ASSERT n = 1, format('T15-03 IT3170-01: mong đợi còn 1 chỗ, nhận %s', n);
+
+    -- Lớp đã hủy và lớp thuộc kỳ đã chốt không xuất hiện
+    SELECT count(*) INTO n FROM v_lop_con_cho WHERE ma_lop = '20261-IT1110-01' OR ma_hoc_ky <> '20261';
+    ASSERT n = 0, format('T15-04 bỏ lớp hủy và kỳ đã chốt: mong đợi 0, nhận %s', n);
+END $$;
+
+-- Lớp đầy không còn trong view
+BEGIN;
+INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV005', '20261-IT3170-01');
+DO $$
+BEGIN
+    PERFORM 1 FROM v_lop_con_cho WHERE ma_lop = '20261-IT3170-01';
+    ASSERT NOT FOUND, 'T15-05 lớp đầy không được xuất hiện trong v_lop_con_cho';
+END $$;
+ROLLBACK;
+
+\echo '==> T15: sp_doi_lop'
+
+-- Đổi lớp thành công: bản ghi cũ giữ lại làm lịch sử, bản ghi mới hiệu lực
+BEGIN;
+CALL sp_doi_lop('SV001', '20261-IT3090-01', '20261-IT3090-02');
+DO $$
+BEGIN
+    ASSERT (SELECT trang_thai FROM dang_ky_lop
+            WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01') = 'DA_HUY'
+       AND (SELECT trang_thai FROM dang_ky_lop
+            WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-02') = 'DA_DANG_KY',
+        'T15-06 đổi lớp: lớp cũ phải DA_HUY, lớp mới phải DA_DANG_KY';
+END $$;
+ROLLBACK;
+
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    -- Tiết kề nhau không trùng: IT3080-01 (T2 4-6) kề IT4409-01 (T2 7-9) của SV008
+    v := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV008', '20261-IT3080-02', '20261-IT3080-01')$q$);
+    ASSERT v = 'OK', format('T15-07 đổi sang lớp kề tiết: mong đợi OK, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV001', '20261-IT3090-01', '20261-IT3100-02')$q$);
+    ASSERT v LIKE '23514:KHAC_HOC_PHAN:%', format('T15-08 khác học phần: mong đợi 23514, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV001', '20261-IT3090-01', '20261-IT3090-01')$q$);
+    ASSERT v LIKE '23514:KHAC_HOC_PHAN:%', format('T15-09 đổi sang chính lớp đó: mong đợi 23514, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV010', '20261-IT3090-01', '20261-IT3090-02')$q$);
+    ASSERT v LIKE 'P0002:%', format('T15-10 không có lớp cũ: mong đợi P0002, nhận %s', v);
+END $$;
+
+-- Lớp mới đầy (hạ sĩ số IT3090-02 còn 1, SV006 đang giữ): DK006 và SV001 vẫn giữ lớp cũ (BR29)
+BEGIN;
+UPDATE lop SET si_so_toi_thieu = 1, si_so_toi_da = 1 WHERE ma_lop = '20261-IT3090-02';
+DO $$
+DECLARE
+    v_ma_loi TEXT := 'OK';
+BEGIN
+    BEGIN
+        CALL sp_doi_lop('SV001', '20261-IT3090-01', '20261-IT3090-02');
+    EXCEPTION WHEN SQLSTATE 'DK006' THEN
+        v_ma_loi := 'DK006';
+    END;
+    ASSERT v_ma_loi = 'DK006', format('T15-11 đổi sang lớp đầy: mong đợi DK006, nhận %s', v_ma_loi);
+    ASSERT (SELECT trang_thai FROM dang_ky_lop
+            WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01') = 'DA_DANG_KY',
+        'T15-12 đổi lớp thất bại thì phải giữ nguyên lớp cũ';
+END $$;
+ROLLBACK;
+
+-- Lớp mới đã hủy
+BEGIN;
+UPDATE lop SET trang_thai = 'DA_HUY' WHERE ma_lop = '20261-IT3100-02';
+DO $$
+DECLARE
+    v TEXT := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV002', '20261-IT3100-01', '20261-IT3100-02')$q$);
+BEGIN
+    ASSERT v LIKE 'DK007:LOP_DA_HUY:%', format('T15-13 đổi sang lớp đã hủy: mong đợi DK007, nhận %s', v);
+END $$;
+ROLLBACK;
+
+-- Đợt điều chỉnh: SV001 thêm IT3100-02 rồi đổi sang IT3100-01 (T3 2-4) trùng IT3090-01 (T3 1-3)
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-25 09:00:00' WHERE khoa = 'ngay_he_thong';
+INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV001', '20261-IT3100-02');
+DO $$
+DECLARE
+    v TEXT := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV001', '20261-IT3100-02', '20261-IT3100-01')$q$);
+BEGIN
+    ASSERT v LIKE 'DK005:TRUNG_LICH:%20261-IT3090-01%',
+        format('T15-14 đổi sang lớp trùng lịch: mong đợi DK005, nhận %s', v);
+END $$;
+ROLLBACK;
+
+-- Ngoài đợt đăng ký lớp
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-05 09:00:00' WHERE khoa = 'ngay_he_thong';
+DO $$
+DECLARE
+    v TEXT := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV001', '20261-IT3090-01', '20261-IT3090-02')$q$);
+BEGIN
+    ASSERT v LIKE 'DK001:NGOAI_DOT:%', format('T15-15 đổi lớp ngoài đợt: mong đợi DK001, nhận %s', v);
+END $$;
+ROLLBACK;
+
+\echo '==> T15: chặn sửa đăng ký sau khi chốt (DK009)'
+
+-- Đồng hồ vẫn trong đợt LOP_CHINH_THUC, nên DK009 dưới đây là do đã chốt chứ không phải do hết đợt.
+BEGIN;
+CALL sp_chot_danh_sach('20261');
+DO $$
+DECLARE
+    v TEXT;
+BEGIN
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_lop (ma_sv, ma_lop) VALUES ('SV005', '20261-IT3170-01')$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%', format('T15-16 đăng ký lớp sau chốt: mong đợi DK009, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+                             WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01'$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%', format('T15-17 hủy lớp sau chốt: mong đợi DK009, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky)
+                             VALUES ('SV002', 'IT1110', '20261')$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%', format('T15-18 ĐKHP sau chốt: mong đợi DK009, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$CALL sp_huy_dkhp('SV001', 'IT3080', '20261')$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%', format('T15-19 hủy ĐKHP sau chốt: mong đợi DK009, nhận %s', v);
+
+    -- SV006 và SV008 giữ IT3080-02, SV001 và SV004 giữ IT3080-01: cả hai lớp vẫn MO sau chốt
+    v := pg_temp.thu_lenh($q$CALL sp_doi_lop('SV008', '20261-IT3080-02', '20261-IT3080-01')$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%', format('T15-20 đổi lớp sau chốt: mong đợi DK009, nhận %s', v);
+
+    -- Nhập điểm sau khi chốt vẫn được (bước 7 của quy trình)
+    v := pg_temp.thu_lenh($q$INSERT INTO ket_qua (ma_sv, ma_lop, diem) VALUES ('SV001', '20261-IT3090-01', 8)$q$);
+    ASSERT v = 'OK', format('T15-21 nhập điểm sau chốt: mong đợi OK, nhận %s', v);
+END $$;
+
+-- PĐT mở lại học kỳ để điều chỉnh (BR32)
+UPDATE hoc_ky SET da_chot = FALSE WHERE ma_hoc_ky = '20261';
+DO $$
+DECLARE
+    v TEXT := pg_temp.thu_lenh($q$UPDATE dang_ky_lop SET trang_thai = 'DA_HUY'
+                                  WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-01'$q$);
+BEGIN
+    ASSERT v = 'OK', format('T15-22 PĐT mở lại rồi sửa: mong đợi OK, nhận %s', v);
+END $$;
+ROLLBACK;
+
+-- Vai trò ứng dụng dùng được view và procedure mới
+BEGIN;
+SET LOCAL ROLE dkhp_app;
+SELECT count(*) AS so_buoi_sv001 FROM v_tkb_sinh_vien WHERE ma_sv = 'SV001' AND ma_hoc_ky = '20261';
+SELECT count(*) AS so_lop_con_cho FROM v_lop_con_cho;
+CALL sp_doi_lop('SV001', '20261-IT3090-01', '20261-IT3090-02');
+DO $$
+BEGIN
+    ASSERT current_user = 'dkhp_app'
+       AND EXISTS (SELECT 1 FROM v_tkb_sinh_vien WHERE ma_sv = 'SV001' AND ma_lop = '20261-IT3090-02'),
+        'T15-23 dkhp_app phải đọc được view và CALL được sp_doi_lop';
+END $$;
+ROLLBACK;
+
+\echo '==> T15: đạt 23/23 ca'
+
+-- =============================================================================
 -- T16: phân quyền 2 vai trò dkhp_app và role_giang_vien (BR28, BR35)
 -- =============================================================================
 \echo '==> T16: phân quyền dkhp_app và role_giang_vien'

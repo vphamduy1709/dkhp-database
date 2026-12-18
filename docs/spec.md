@@ -51,7 +51,7 @@ Nguyên tắc & quy mô dữ liệu:
 | Trùng lịch | Cùng thứ, giao tiết, giao tuần; áp dụng cho sinh viên, giảng viên, phòng | Trigger + `fn_giao_nhau` (BR15, BR16, BR23) |
 | Sĩ số & chỗ cuối | Lớp đầy từ chối; hai người giành chỗ cuối chỉ một thành công | Trigger + Transaction `FOR UPDATE` (BR24, BR25) |
 | Đợt đăng ký | Chỉ thao tác trong thời gian của đợt tương ứng | Trigger với `fn_now()` (BR09) |
-| Hủy & Đổi lớp | Đổi lớp nguyên tử; hủy đổi trạng thái `DA_HUY` | Transaction / Procedure `CALL` (BR28, BR29) |
+| Hủy & Đổi lớp | Đổi lớp nguyên tử; hủy đổi trạng thái `DA_HUY` | Procedure `CALL sp_doi_lop` (BR28, BR29) |
 | Chốt danh sách | Hủy lớp thiếu sĩ số; sau chốt SV không tự sửa | Procedure `sp_chot_danh_sach` + Trigger (BR31, BR32) |
 | Kết quả học tập | Chỉ nhập điểm cho SV có đăng ký lớp hiệu lực; điểm `[0, 10]` | PK, FK, CHECK + Trigger BR33 (BR33, BR34) |
 | Phân quyền | `dkhp_app` không có `DELETE`; `role_giang_vien` giới hạn quyền trên `ket_qua`/`lop` | `CREATE ROLE`, `GRANT`/`REVOKE` (BR28, BR35) |
@@ -72,7 +72,8 @@ Trigger báo bằng `RAISE EXCEPTION ... USING ERRCODE`; ứng dụng đọc `ge
 | DK007 | Lớp đã bị hủy |
 | DK008 | Trùng phòng, trùng giảng viên hoặc vượt sức chứa |
 | DK009 | Đã chốt danh sách |
-| 23505, 23503, 23514 | Trùng khóa, sai khóa ngoại, vi phạm CHECK (trigger cũng dùng 23514 kèm DETAIL: BR03 vòng tiên quyết, BR22 `MOT_LOP_MOI_HP`, BR33 `KHONG_HOC_LOP`) |
+| 23505, 23503, 23514 | Trùng khóa, sai khóa ngoại, vi phạm CHECK (trigger cũng dùng 23514 kèm DETAIL: BR03 vòng tiên quyết, BR22 `MOT_LOP_MOI_HP`, BR29 `KHAC_HOC_PHAN`, BR33 `KHONG_HOC_LOP`) |
+| P0002 | Không tìm thấy dữ liệu cần thao tác (đăng ký hiệu lực, học kỳ, cấu hình) |
 | 40001, 40P01 | Xung đột giao dịch |
 
 ## 7. Ứng dụng CLI Java JDBC (rút gọn theo tiêu chí đánh giá)

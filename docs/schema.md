@@ -202,7 +202,7 @@ Tầng 2 (Phụ thuộc Tầng 0 & Tầng 1):
 
 #### 8. `dot_dang_ky` — Đợt đăng ký
 - **Loại:** Thực thể yếu phụ thuộc `hoc_ky` (Tầng 1).
-- **Business Rules:** BR06, BR07 (3 đợt nối tiếp không chồng lấn: trigger T35), BR09.
+- **Business Rules:** BR06, BR07 (3 đợt nối tiếp không chồng lấn: trigger T26, backlog), BR09.
 
 | Cột | Kiểu | Null | Mặc định | Khóa / Index | Ràng buộc `CHECK` & Ý nghĩa |
 | --- | --- | --- | --- | --- | --- |

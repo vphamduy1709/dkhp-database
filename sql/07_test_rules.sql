@@ -532,3 +532,158 @@ END $$;
 ROLLBACK;
 
 \echo '==> T11: đạt 10/10 ca'
+
+-- =============================================================================
+-- T14: v_thong_ke_nhu_cau_hp, sp_huy_dkhp, sp_chot_danh_sach & seed >= 1.000 dòng
+-- =============================================================================
+\echo '==> T14: v_thong_ke_nhu_cau_hp, sp_huy_dkhp, sp_chot_danh_sach & seed >= 1.000 dòng'
+
+DO $$
+DECLARE
+    r RECORD;
+    v TEXT;
+    n INTEGER;
+BEGIN
+    -- T14-01: IT4500 kỳ 20261 có 4 SV đăng ký, chưa mở lớp nào (LEFT JOIN + COALESCE)
+    SELECT * INTO r
+    FROM v_thong_ke_nhu_cau_hp
+    WHERE ma_hoc_ky = '20261' AND ma_hp = 'IT4500';
+    ASSERT FOUND, 'T14-01: phải có dòng IT4500 kỳ 20261 dù chưa mở lớp';
+    ASSERT r.so_sv_dang_ky = 4 AND r.so_lop_da_mo = 0 AND r.tong_chi_tieu = 0,
+        format('T14-01 IT4500: mong đợi (4, 0, 0), nhận (%s, %s, %s)',
+               r.so_sv_dang_ky, r.so_lop_da_mo, r.tong_chi_tieu);
+
+    -- T14-02: IT3080 kỳ 20261 có 5 SV và 2 lớp mở (40 + 40 = 80), không bị nhân đôi
+    SELECT * INTO r
+    FROM v_thong_ke_nhu_cau_hp
+    WHERE ma_hoc_ky = '20261' AND ma_hp = 'IT3080';
+    ASSERT r.so_sv_dang_ky = 5 AND r.so_lop_da_mo = 2 AND r.tong_chi_tieu = 80,
+        format('T14-02 IT3080: mong đợi (5, 2, 80), nhận (%s, %s, %s)',
+               r.so_sv_dang_ky, r.so_lop_da_mo, r.tong_chi_tieu);
+
+    -- T14-03: MI1141 kỳ 20261 loại bản ghi DA_HUY của SV002 (chỉ còn 3 SV hiệu lực)
+    SELECT * INTO r
+    FROM v_thong_ke_nhu_cau_hp
+    WHERE ma_hoc_ky = '20261' AND ma_hp = 'MI1141';
+    ASSERT r.so_sv_dang_ky = 3 AND r.so_lop_da_mo = 1 AND r.tong_chi_tieu = 60,
+        format('T14-03 MI1141: mong đợi (3, 1, 60), nhận (%s, %s, %s)',
+               r.so_sv_dang_ky, r.so_lop_da_mo, r.tong_chi_tieu);
+
+    -- T14-04: IT3170 kỳ 20261 có 4 SV đăng ký vượt chỉ tiêu 3 chỗ của 1 lớp đang mở
+    SELECT * INTO r
+    FROM v_thong_ke_nhu_cau_hp
+    WHERE ma_hoc_ky = '20261' AND ma_hp = 'IT3170';
+    ASSERT r.so_sv_dang_ky = 4 AND r.so_lop_da_mo = 1 AND r.tong_chi_tieu = 3,
+        format('T14-04 IT3170: mong đợi (4, 1, 3), nhận (%s, %s, %s)',
+               r.so_sv_dang_ky, r.so_lop_da_mo, r.tong_chi_tieu);
+
+    -- T14-05: IT1110 kỳ 20261 không có SV ĐKHP (và lớp 20261-IT1110-01 đã DA_HUY) -> không xuất hiện
+    PERFORM 1
+    FROM v_thong_ke_nhu_cau_hp
+    WHERE ma_hoc_ky = '20261' AND ma_hp = 'IT1110';
+    ASSERT NOT FOUND, 'T14-05: IT1110 kỳ 20261 không có ĐKHP nên không được xuất hiện';
+
+    -- T14-06: sp_huy_dkhp gọi ngoài đợt HOC_PHAN / DIEU_CHINH (đang ở LOP_CHINH_THUC) bị DK001
+    v := pg_temp.thu_lenh($q$CALL sp_huy_dkhp('SV010', 'MI1141', '20261')$q$);
+    ASSERT v LIKE 'DK001:NGOAI_DOT:%',
+        format('T14-06 sp_huy_dkhp ngoài đợt: mong đợi DK001, nhận %s', v);
+
+    -- T14-09 & T14-10: sp_chot_danh_sach với kỳ không tồn tại (P0002) và kỳ đã chốt (DK009)
+    v := pg_temp.thu_lenh($q$CALL sp_chot_danh_sach('99999')$q$);
+    ASSERT v LIKE 'P0002:%',
+        format('T14-09 chốt kỳ không tồn tại: mong đợi P0002, nhận %s', v);
+
+    v := pg_temp.thu_lenh($q$CALL sp_chot_danh_sach('20252')$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%',
+        format('T14-10 chốt lại kỳ đã chốt: mong đợi DK009:DA_CHOT, nhận %s', v);
+
+    -- T14-15..18: Quy mô dữ liệu >= 1.000 dòng hợp lý ở cả 4 bảng chính (TC2c)
+    SELECT count(*) INTO n FROM sinh_vien;
+    ASSERT n >= 1000, format('T14-15 sinh_vien >= 1000: nhận %s', n);
+
+    SELECT count(*) INTO n FROM dang_ky_hoc_phan;
+    ASSERT n >= 1000, format('T14-16 dang_ky_hoc_phan >= 1000: nhận %s', n);
+
+    SELECT count(*) INTO n FROM dang_ky_lop;
+    ASSERT n >= 1000, format('T14-17 dang_ky_lop >= 1000: nhận %s', n);
+
+    SELECT count(*) INTO n FROM ket_qua;
+    ASSERT n >= 1000, format('T14-18 ket_qua >= 1000: nhận %s', n);
+END $$;
+
+-- Kiểm thử sp_huy_dkhp trong đợt HOC_PHAN (bọc giao dịch hoàn tác)
+BEGIN;
+UPDATE cau_hinh SET gia_tri = '2026-08-05 09:00:00' WHERE khoa = 'ngay_he_thong';
+CALL sp_huy_dkhp('SV010', 'MI1141', '20261');
+
+DO $$
+DECLARE
+    v_tt VARCHAR;
+    v    TEXT;
+BEGIN
+    SELECT trang_thai INTO v_tt
+    FROM dang_ky_hoc_phan
+    WHERE ma_sv = 'SV010' AND ma_hp = 'MI1141' AND ma_hoc_ky = '20261';
+    ASSERT v_tt = 'DA_HUY',
+        format('T14-07 sp_huy_dkhp đổi sang DA_HUY (không xóa): nhận %s', v_tt);
+
+    v := pg_temp.thu_lenh($q$CALL sp_huy_dkhp('SV010', 'MI1141', '20261')$q$);
+    ASSERT v LIKE 'P0002:%',
+        format('T14-08 hủy lần 2 khi đã DA_HUY: mong đợi P0002, nhận %s', v);
+END $$;
+ROLLBACK;
+
+-- Kiểm thử sp_chot_danh_sach('20261') (BR31, BR32 - bọc giao dịch hoàn tác)
+BEGIN;
+CALL sp_chot_danh_sach('20261');
+
+DO $$
+DECLARE
+    v TEXT;
+    n INTEGER;
+BEGIN
+    -- T14-11: Học kỳ chuyển da_chot = TRUE và không cho chốt lại lần 2
+    ASSERT (SELECT da_chot FROM hoc_ky WHERE ma_hoc_ky = '20261') = TRUE,
+        'T14-11 hoc_ky 20261 phải chuyển da_chot = TRUE';
+    v := pg_temp.thu_lenh($q$CALL sp_chot_danh_sach('20261')$q$);
+    ASSERT v LIKE 'DK009:DA_CHOT:%',
+        format('T14-11b chốt lại 20261: mong đợi DK009:DA_CHOT, nhận %s', v);
+
+    -- T14-12: Lớp thiếu sĩ số (kể cả lớp 0 SV) bị hủy sang DA_HUY; lớp đủ sĩ số giữ MO
+    ASSERT (SELECT trang_thai FROM lop WHERE ma_lop = '20261-IT4015-01') = 'DA_HUY',
+        'T14-12a 20261-IT4015-01 (1/5 SV) phải chuyển DA_HUY';
+    ASSERT (SELECT trang_thai FROM lop WHERE ma_lop = '20261-MI1111-01') = 'DA_HUY',
+        'T14-12b 20261-MI1111-01 (0/2 SV) phải chuyển DA_HUY';
+    ASSERT (SELECT trang_thai FROM lop WHERE ma_lop = '20261-IT3090-01') = 'MO'
+       AND (SELECT trang_thai FROM lop WHERE ma_lop = '20261-IT3170-01') = 'MO',
+        'T14-12c các lớp đủ sĩ số tối thiểu phải giữ trạng thái MO';
+
+    -- T14-13: Đăng ký ở lớp vừa hủy chuyển LOP_BI_HUY; lịch sử DA_HUY cũ không bị ghi đè
+    ASSERT (SELECT trang_thai FROM dang_ky_lop
+            WHERE ma_sv = 'SV005' AND ma_lop = '20261-IT4015-01') = 'LOP_BI_HUY',
+        'T14-13a SV005 ở 20261-IT4015-01 phải chuyển LOP_BI_HUY';
+    ASSERT (SELECT trang_thai FROM dang_ky_lop
+            WHERE ma_sv = 'SV006' AND ma_lop = '20261-IT3080-01') = 'DA_HUY',
+        'T14-13b bản ghi DA_HUY cũ của SV006 không được bị đổi sang LOP_BI_HUY';
+
+    -- T14-14: ĐKHP không có lớp hiệu lực chuyển HET_HIEU_LUC; có lớp giữ DA_DANG_KY; DA_HUY giữ nguyên
+    SELECT count(*) INTO n
+    FROM dang_ky_hoc_phan
+    WHERE ma_sv = 'SV010' AND ma_hoc_ky = '20261' AND trang_thai = 'HET_HIEU_LUC';
+    ASSERT n = 3, format('T14-14a 3 ĐKHP của SV010 phải chuyển HET_HIEU_LUC, nhận %s', n);
+
+    ASSERT (SELECT trang_thai FROM dang_ky_hoc_phan
+            WHERE ma_sv = 'SV005' AND ma_hp = 'IT4015' AND ma_hoc_ky = '20261') = 'HET_HIEU_LUC',
+        'T14-14b ĐKHP IT4015 của SV005 (lớp vừa bị hủy) phải chuyển HET_HIEU_LUC';
+
+    ASSERT (SELECT trang_thai FROM dang_ky_hoc_phan
+            WHERE ma_sv = 'SV001' AND ma_hp = 'IT3080' AND ma_hoc_ky = '20261') = 'DA_DANG_KY',
+        'T14-14c ĐKHP có lớp hiệu lực của SV001 phải giữ DA_DANG_KY';
+
+    ASSERT (SELECT trang_thai FROM dang_ky_hoc_phan
+            WHERE ma_sv = 'SV002' AND ma_hp = 'MI1141' AND ma_hoc_ky = '20261') = 'DA_HUY',
+        'T14-14d bản ghi DA_HUY của SV002 phải giữ nguyên DA_HUY';
+END $$;
+ROLLBACK;
+
+\echo '==> T14: đạt 18/18 ca'

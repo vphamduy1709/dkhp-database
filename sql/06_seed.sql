@@ -52,21 +52,70 @@ INSERT INTO sinh_vien (ma_sv, ho_ten, ngay_sinh, email, ma_nganh) VALUES
     ('SV009', 'Ngô Văn Hùng',     '2005-06-18', 'hung.nv@sis.hust.edu.vn',   'ATTT'),
     ('SV010', 'Đinh Ngọc Khánh',  '2006-04-10', 'khanh.dn@sis.hust.edu.vn',  'CNTT');
 
+-- Bổ sung 1.000 sinh viên (SV1001–SV2000) phân bố đều 4 ngành (T14, TC2c: >= 1.000 dòng)
+INSERT INTO sinh_vien (ma_sv, ho_ten, ngay_sinh, email, ma_nganh)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       (CASE (g.i % 8)
+            WHEN 0 THEN 'Nguyễn'
+            WHEN 1 THEN 'Trần'
+            WHEN 2 THEN 'Lê'
+            WHEN 3 THEN 'Phạm'
+            WHEN 4 THEN 'Hoàng'
+            WHEN 5 THEN 'Vũ'
+            WHEN 6 THEN 'Đặng'
+            ELSE        'Bùi'
+        END) || ' ' ||
+       (CASE ((g.i / 8) % 6)
+            WHEN 0 THEN 'Văn'
+            WHEN 1 THEN 'Thị'
+            WHEN 2 THEN 'Minh'
+            WHEN 3 THEN 'Quốc'
+            WHEN 4 THEN 'Thu'
+            ELSE        'Gia'
+        END) || ' ' ||
+       (CASE ((g.i / 48) % 10)
+            WHEN 0 THEN 'Anh'
+            WHEN 1 THEN 'Bình'
+            WHEN 2 THEN 'Châu'
+            WHEN 3 THEN 'Dũng'
+            WHEN 4 THEN 'Hải'
+            WHEN 5 THEN 'Khánh'
+            WHEN 6 THEN 'Linh'
+            WHEN 7 THEN 'Nam'
+            WHEN 8 THEN 'Phúc'
+            ELSE        'Trang'
+        END),
+       DATE '2005-01-01' + ((g.i * 17) % 700),
+       'sv' || (1000 + g.i)::TEXT || '@sis.hust.edu.vn',
+       CASE (g.i % 4)
+           WHEN 0 THEN 'CNTT'
+           WHEN 1 THEN 'KHMT'
+           WHEN 2 THEN 'HTTT'
+           ELSE        'ATTT'
+       END
+FROM generate_series(1, 1000) AS g(i);
+
 INSERT INTO giang_vien (ma_gv, ho_ten, khoa_vien, email) VALUES
     ('GV001', 'TS. Nguyễn Văn Thắng',   'Trường CNTT&TT', 'thang.nv@hust.edu.vn'),
     ('GV002', 'PGS.TS. Trần Thu Hương', 'Trường CNTT&TT', 'huong.tt@hust.edu.vn'),
     ('GV003', 'TS. Lê Quốc Bảo',        'Trường CNTT&TT', 'bao.lq@hust.edu.vn'),
     ('GV004', 'ThS. Phạm Minh Tuấn',    'Khoa Toán - Tin','tuan.pm@hust.edu.vn'),
     ('GV005', 'TS. Hoàng Anh Dũng',     'Trường CNTT&TT', 'dung.ha@hust.edu.vn'),
-    ('GV006', 'TS. Vũ Thị Mai',         'Trường CNTT&TT', 'mai.vt@hust.edu.vn');
+    ('GV006', 'TS. Vũ Thị Mai',         'Trường CNTT&TT', 'mai.vt@hust.edu.vn'),
+    ('GV007', 'TS. Đặng Quốc Việt',     'Trường CNTT&TT', 'viet.dq@hust.edu.vn'),
+    ('GV008', 'TS. Phan Thanh Tùng',    'Khoa Toán - Tin','tung.pt@hust.edu.vn'),
+    ('GV009', 'ThS. Lương Minh Châu',   'Khoa Toán - Tin','chau.lm@hust.edu.vn');
 
 INSERT INTO phong (ma_phong, toa_nha, suc_chua) VALUES
-    ('D9-101',  'D9', 60),
-    ('D9-201',  'D9', 40),
-    ('D9-301',  'D9', 30),
-    ('TC-205',  'TC', 80),
-    ('B1-402',  'B1', 25),
-    ('B1-LAB1', 'B1', 10);
+    ('D9-101',  'D9',  60),
+    ('D9-201',  'D9',  40),
+    ('D9-301',  'D9',  30),
+    ('TC-205',  'TC',  80),
+    ('B1-402',  'B1',  25),
+    ('B1-LAB1', 'B1',  10),
+    ('D8-101',  'D8', 100),
+    ('D8-102',  'D8', 100),
+    ('D8-201',  'D8', 100);
 
 INSERT INTO hoc_phan (ma_hp, ten_hp, so_tin_chi) VALUES
     ('IT1110', 'Tin học đại cương',                        4),
@@ -200,6 +249,50 @@ INSERT INTO lich_hoc (ma_lop, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt, ma_phong)
     ('20261-MI1111-01', 4, 4, 6, 1, 16, 'D9-101'),
     ('20261-IT1110-01', 7, 1, 3, 1, 16, 'D9-101');
 
+-- Bổ sung các lớp đại trà ở kỳ quá khứ (20242, 20251, 20252) dùng riêng hội trường D8
+-- và GV007–GV009 để nạp >= 1.000 dòng mà không ảnh hưởng bất kỳ lớp/phòng demo nào.
+INSERT INTO lop (ma_lop, ma_hp, ma_hoc_ky, ma_gv, si_so_toi_thieu, si_so_toi_da, trang_thai)
+SELECT hk.ma_hoc_ky || '-' || hp.ma_hp || '-0' || g.nhom::TEXT,
+       hp.ma_hp,
+       hk.ma_hoc_ky,
+       CASE hp.ma_hp
+           WHEN 'IT1110' THEN 'GV007'
+           WHEN 'MI1111' THEN 'GV008'
+           ELSE               'GV009'
+       END,
+       20,
+       100,
+       'MO'
+FROM hoc_ky hk
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141')
+JOIN generate_series(2, 6) AS g(nhom) ON TRUE
+WHERE hk.ma_hoc_ky IN ('20242', '20251');
+
+INSERT INTO lich_hoc (ma_lop, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt, ma_phong)
+SELECT hk.ma_hoc_ky || '-' || hp.ma_hp || '-0' || g.nhom::TEXT,
+       g.nhom::SMALLINT,
+       CASE hp.ma_hp WHEN 'IT1110' THEN 1 WHEN 'MI1111' THEN 4 ELSE 7 END,
+       CASE hp.ma_hp WHEN 'IT1110' THEN 3 WHEN 'MI1111' THEN 6 ELSE 9 END,
+       1,
+       16,
+       CASE hp.ma_hp
+           WHEN 'IT1110' THEN 'D8-101'
+           WHEN 'MI1111' THEN 'D8-102'
+           ELSE               'D8-201'
+       END
+FROM hoc_ky hk
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141')
+JOIN generate_series(2, 6) AS g(nhom) ON TRUE
+WHERE hk.ma_hoc_ky IN ('20242', '20251');
+
+INSERT INTO lop (ma_lop, ma_hp, ma_hoc_ky, ma_gv, si_so_toi_thieu, si_so_toi_da, trang_thai) VALUES
+    ('20252-IT3011-02', 'IT3011', '20252', 'GV007', 20, 100, 'MO'),
+    ('20252-IT3100-02', 'IT3100', '20252', 'GV008', 20, 100, 'MO');
+
+INSERT INTO lich_hoc (ma_lop, thu, tiet_bd, tiet_kt, tuan_bd, tuan_kt, ma_phong) VALUES
+    ('20252-IT3011-02', 7, 1, 3, 1, 16, 'D8-101'),
+    ('20252-IT3100-02', 7, 4, 6, 1, 16, 'D8-102');
+
 -- -----------------------------------------------------------------------------
 -- 5. KỲ 20242: ĐĂNG KÝ HỌC PHẦN -> ĐĂNG KÝ LỚP -> CHỐT -> NHẬP ĐIỂM
 -- -----------------------------------------------------------------------------
@@ -213,6 +306,16 @@ INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky, thoi_diem, trang_thai) VA
     ('SV008', 'MI1111', '20242', '2025-01-06 10:05:00', 'DA_DANG_KY'),
     ('SV008', 'MI1141', '20242', '2025-01-06 10:10:00', 'DA_DANG_KY');
 
+-- 500 SV khóa đầu (SV1001–SV1500) đăng ký 3 môn đại cương (12 TC) ở kỳ 20242 (1.500 dòng)
+INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky, thoi_diem, trang_thai)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       hp.ma_hp,
+       '20242',
+       TIMESTAMP '2025-01-06 08:00:00' + ((g.i % 120) * INTERVAL '1 hour'),
+       'DA_DANG_KY'
+FROM generate_series(1, 500) AS g(i)
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141');
+
 UPDATE cau_hinh SET gia_tri = '2025-01-18 09:00:00' WHERE khoa = 'ngay_he_thong';
 
 INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai) VALUES
@@ -223,6 +326,14 @@ INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai) VALUES
     ('SV008', '20242-MI1111-01', '2025-01-18 10:05:00', 'DA_DANG_KY'),
     ('SV008', '20242-MI1141-01', '2025-01-18 10:10:00', 'DA_DANG_KY');
 
+INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       '20242-' || hp.ma_hp || '-0' || (((g.i - 1) / 100) + 2)::TEXT,
+       TIMESTAMP '2025-01-17 08:00:00' + ((g.i % 120) * INTERVAL '1 hour'),
+       'DA_DANG_KY'
+FROM generate_series(1, 500) AS g(i)
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141');
+
 UPDATE hoc_ky SET da_chot = TRUE WHERE ma_hoc_ky = '20242';
 
 INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap) VALUES
@@ -232,6 +343,14 @@ INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap) VALUES
     ('SV008', '20242-IT1110-01', 9.00, '2025-06-20 14:00:00'),
     ('SV008', '20242-MI1111-01', 8.50, '2025-06-20 14:05:00'),
     ('SV008', '20242-MI1141-01', 8.00, '2025-06-20 14:10:00');
+
+INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       '20242-' || hp.ma_hp || '-0' || (((g.i - 1) / 100) + 2)::TEXT,
+       ROUND((3.5 + ((g.i * 7 + (CASE hp.ma_hp WHEN 'IT1110' THEN 1 WHEN 'MI1111' THEN 2 ELSE 3 END) * 13) % 61) * 0.1)::NUMERIC, 2),
+       TIMESTAMP '2025-06-20 08:00:00' + ((g.i % 48) * INTERVAL '1 hour')
+FROM generate_series(1, 500) AS g(i)
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141');
 
 -- -----------------------------------------------------------------------------
 -- 6. KỲ 20251: ĐĂNG KÝ HỌC PHẦN -> ĐĂNG KÝ LỚP -> CHỐT -> NHẬP ĐIỂM
@@ -263,6 +382,16 @@ INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky, thoi_diem, trang_thai) VA
     ('SV010', 'IT1110', '20251', '2025-08-05 09:00:00', 'DA_DANG_KY'),
     ('SV010', 'MI1111', '20251', '2025-08-05 09:05:00', 'DA_DANG_KY');
 
+-- 500 SV khóa tiếp theo (SV1501–SV2000) đăng ký 3 môn đại cương (12 TC) ở kỳ 20251 (1.500 dòng)
+INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky, thoi_diem, trang_thai)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       hp.ma_hp,
+       '20251',
+       TIMESTAMP '2025-08-02 08:00:00' + ((g.i % 120) * INTERVAL '1 hour'),
+       'DA_DANG_KY'
+FROM generate_series(501, 1000) AS g(i)
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141');
+
 UPDATE cau_hinh SET gia_tri = '2025-08-15 09:00:00' WHERE khoa = 'ngay_he_thong';
 
 INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai) VALUES
@@ -289,6 +418,14 @@ INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai) VALUES
     ('SV009', '20251-MI1141-01', '2025-08-16 08:35:00', 'DA_DANG_KY'),
     ('SV010', '20251-IT1110-01', '2025-08-16 09:00:00', 'DA_DANG_KY'),
     ('SV010', '20251-MI1111-01', '2025-08-16 09:05:00', 'DA_DANG_KY');
+
+INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       '20251-' || hp.ma_hp || '-0' || (((g.i - 501) / 100) + 2)::TEXT,
+       TIMESTAMP '2025-08-13 08:00:00' + ((g.i % 120) * INTERVAL '1 hour'),
+       'DA_DANG_KY'
+FROM generate_series(501, 1000) AS g(i)
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141');
 
 UPDATE hoc_ky SET da_chot = TRUE WHERE ma_hoc_ky = '20251';
 
@@ -317,6 +454,14 @@ INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap) VALUES
     ('SV010', '20251-IT1110-01', 7.50, '2026-01-20 15:00:00'),
     ('SV010', '20251-MI1111-01', 7.00, '2026-01-20 15:05:00');
 
+INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap)
+SELECT 'SV' || (1000 + g.i)::TEXT,
+       '20251-' || hp.ma_hp || '-0' || (((g.i - 501) / 100) + 2)::TEXT,
+       ROUND((3.5 + ((g.i * 11 + (CASE hp.ma_hp WHEN 'IT1110' THEN 1 WHEN 'MI1111' THEN 2 ELSE 3 END) * 17) % 61) * 0.1)::NUMERIC, 2),
+       TIMESTAMP '2026-01-20 08:00:00' + ((g.i % 48) * INTERVAL '1 hour')
+FROM generate_series(501, 1000) AS g(i)
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT1110', 'MI1111', 'MI1141');
+
 -- -----------------------------------------------------------------------------
 -- 7. KỲ 20252: ĐĂNG KÝ HỌC PHẦN -> ĐĂNG KÝ LỚP -> CHỐT -> NHẬP ĐIỂM
 -- -----------------------------------------------------------------------------
@@ -336,6 +481,18 @@ INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky, thoi_diem, trang_thai) VA
     ('SV009', 'IT3011', '20252', '2026-01-09 09:00:00', 'DA_DANG_KY'),
     ('SV010', 'IT3011', '20252', '2026-01-09 10:00:00', 'DA_DANG_KY');
 
+-- Nhóm SV1001–SV1100 đã đạt IT1110 (>= 4.0) ở kỳ 20242 học tiếp IT3011 & IT3100 ở kỳ 20252
+INSERT INTO dang_ky_hoc_phan (ma_sv, ma_hp, ma_hoc_ky, thoi_diem, trang_thai)
+SELECT kq.ma_sv,
+       hp.ma_hp,
+       '20252',
+       TIMESTAMP '2026-01-07 08:00:00',
+       'DA_DANG_KY'
+FROM ket_qua kq
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT3011', 'IT3100')
+WHERE kq.ma_lop = '20242-IT1110-02'
+  AND kq.diem >= 4.0;
+
 UPDATE cau_hinh SET gia_tri = '2026-01-20 09:00:00' WHERE khoa = 'ngay_he_thong';
 
 INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai) VALUES
@@ -352,6 +509,16 @@ INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai) VALUES
     ('SV009', '20252-IT3011-01', '2026-01-20 09:00:00', 'DA_DANG_KY'),
     ('SV010', '20252-IT3011-01', '2026-01-20 10:00:00', 'DA_DANG_KY');
 
+INSERT INTO dang_ky_lop (ma_sv, ma_lop, thoi_diem, trang_thai)
+SELECT kq.ma_sv,
+       '20252-' || hp.ma_hp || '-02',
+       TIMESTAMP '2026-01-18 08:00:00',
+       'DA_DANG_KY'
+FROM ket_qua kq
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT3011', 'IT3100')
+WHERE kq.ma_lop = '20242-IT1110-02'
+  AND kq.diem >= 4.0;
+
 UPDATE hoc_ky SET da_chot = TRUE WHERE ma_hoc_ky = '20252';
 
 INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap) VALUES
@@ -367,6 +534,16 @@ INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap) VALUES
     ('SV008', '20252-MI1141-01', 9.50, '2026-06-20 14:15:00'), -- Cải thiện từ 8.0 lên 9.5
     ('SV009', '20252-IT3011-01', 3.50, '2026-06-20 14:00:00'), -- Không đạt (< 4.0)
     ('SV010', '20252-IT3011-01', 7.00, '2026-06-20 14:00:00');
+
+INSERT INTO ket_qua (ma_sv, ma_lop, diem, ngay_nhap)
+SELECT kq.ma_sv,
+       '20252-' || hp.ma_hp || '-02',
+       ROUND((4.0 + ((((kq.diem * 10)::INTEGER * 7 + (CASE hp.ma_hp WHEN 'IT3011' THEN 1 ELSE 2 END) * 13) % 56) * 0.1))::NUMERIC, 2),
+       TIMESTAMP '2026-06-20 10:00:00'
+FROM ket_qua kq
+JOIN hoc_phan hp ON hp.ma_hp IN ('IT3011', 'IT3100')
+WHERE kq.ma_lop = '20242-IT1110-02'
+  AND kq.diem >= 4.0;
 
 -- -----------------------------------------------------------------------------
 -- 8. KỲ 20261 (HỌC KỲ HIỆN TẠI, CHƯA CHỐT)

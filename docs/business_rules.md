@@ -64,7 +64,7 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 | Mã | Quy tắc | Cơ chế |
 | --- | --- | --- |
 | BR28 | Hủy đăng ký là đổi trạng thái sang DA_HUY, không xóa bản ghi (giữ lịch sử) | Ứng dụng; dkhp_app không có quyền DELETE |
-| BR29 | Đổi lớp là thao tác nguyên tử: hủy lớp cũ và đăng ký lớp mới cùng thành công, hoặc giữ nguyên lớp cũ | Transaction |
+| BR29 | Đổi lớp là thao tác nguyên tử: hủy lớp cũ và đăng ký lớp mới cùng thành công, hoặc giữ nguyên lớp cũ. Chỉ đổi giữa hai lớp của cùng học phần, cùng học kỳ | Procedure `sp_doi_lop` (23514, DETAIL `KHAC_HOC_PHAN` nếu khác học phần/học kỳ) |
 | BR30 | Hủy làm tổng tín chỉ dưới min vẫn được phép nhưng phải cảnh báo | Ứng dụng |
 
 ## G. Chốt danh sách
@@ -72,7 +72,7 @@ DK007 lớp đã hủy, DK008 trùng phòng/giảng viên/sức chứa, DK009 đ
 | Mã | Quy tắc | Cơ chế |
 | --- | --- | --- |
 | BR31 | Lớp có số đăng ký hiệu lực dưới si_so_toi_thieu bị hủy; các đăng ký chuyển sang LOP_BI_HUY | Procedure sp_chot_danh_sach |
-| BR32 | Sau khi chốt, sinh viên không tự sửa đăng ký; chỉ PĐT được điều chỉnh | Trigger hoặc phân quyền |
+| BR32 | Sau khi chốt, sinh viên không tự sửa đăng ký; chỉ PĐT được điều chỉnh | Trigger (DK009) trên `dang_ky_hoc_phan` và `dang_ky_lop` |
 
 ## H. Kết quả học tập
 
@@ -101,6 +101,7 @@ AND a.tuan_bd <= b.tuan_kt AND b.tuan_bd <= a.tuan_kt
 - Sinh viên đã đăng ký học phần nhưng không đăng ký lớp: đăng ký học phần tự hết hiệu lực khi chốt danh sách, không tính tín chỉ, không cần xử lý thêm.
 - Ở đợt đăng ký học phần, sinh viên đăng ký mọi học phần trong danh mục (BR20). PĐT thống kê số đăng ký theo học phần để quyết định mở lớp nào cho đợt chính thức (BR11).
 - Thời gian thao tác (BR09): hủy đăng ký học phần ở đợt học phần hoặc điều chỉnh; đăng ký và hủy lớp ở đợt lớp chính thức hoặc điều chỉnh. Chốt danh sách (`HET_HIEU_LUC`, `LOP_BI_HUY`) không phụ thuộc đợt.
+- Sau khi chốt (BR32), trigger chặn mọi thay đổi đăng ký, không phân biệt người dùng. PĐT điều chỉnh bằng tài khoản quản trị: đặt `da_chot = FALSE`, sửa khi đợt còn hiệu lực, rồi chốt lại. Nhập điểm không bị chặn.
 - BR22 (một lớp mỗi học phần) và BR33 (chỉ nhập điểm cho sinh viên học lớp) không có mã DK riêng: báo `23514` kèm DETAIL để phân biệt.
 
 ## Giá trị đã chốt (T03)

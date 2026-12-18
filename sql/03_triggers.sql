@@ -419,3 +419,59 @@ CREATE TRIGGER trg_ket_qua_kiem_tra
 -- =============================================================================
 -- F10: CHỐT DANH SÁCH (T15)
 -- =============================================================================
+
+-- T15 (BR32): sau khi chốt danh sách (hoc_ky.da_chot = TRUE) không được thêm/sửa đăng ký -> DK009.
+-- - PĐT cần điều chỉnh thì đặt da_chot = FALSE bằng tài khoản quản trị, sửa xong chốt lại.
+-- - sp_chot_danh_sach đặt da_chot = TRUE ở bước cuối nên các bước trước của nó không bị chặn.
+-- - Trigger cùng thời điểm chạy theo thứ tự tên (bài 7. View và Trigger): "..._da_chot" đứng trước
+--   "..._sua"/"..._them" của T13, nên báo DK009 trước DK001 và trước khi khóa dòng lop.
+-- - Không chặn ket_qua: giảng viên nhập điểm sau khi chốt.
+-- Viết 2 hàm vì dang_ky_hoc_phan có sẵn ma_hoc_ky, còn dang_ky_lop phải tra học kỳ qua bảng lop.
+CREATE OR REPLACE FUNCTION fn_trg_dkhp_da_chot()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM hoc_ky
+        WHERE ma_hoc_ky = NEW.ma_hoc_ky
+          AND da_chot
+    ) THEN
+        RAISE EXCEPTION 'Học kỳ % đã chốt danh sách, không sửa được đăng ký học phần', NEW.ma_hoc_ky
+            USING ERRCODE = 'DK009', DETAIL = 'DA_CHOT';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_dang_ky_hoc_phan_da_chot
+    BEFORE INSERT OR UPDATE OF trang_thai ON dang_ky_hoc_phan
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_dkhp_da_chot();
+
+CREATE OR REPLACE FUNCTION fn_trg_dkl_da_chot()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF EXISTS (
+        SELECT 1
+        FROM lop l
+        JOIN hoc_ky hk ON hk.ma_hoc_ky = l.ma_hoc_ky
+        WHERE l.ma_lop = NEW.ma_lop
+          AND hk.da_chot
+    ) THEN
+        RAISE EXCEPTION 'Học kỳ của lớp % đã chốt danh sách, không sửa được đăng ký lớp', NEW.ma_lop
+            USING ERRCODE = 'DK009', DETAIL = 'DA_CHOT';
+    END IF;
+
+    RETURN NEW;
+END;
+$$;
+
+CREATE TRIGGER trg_dang_ky_lop_da_chot
+    BEFORE INSERT OR UPDATE OF trang_thai ON dang_ky_lop
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_dkl_da_chot();

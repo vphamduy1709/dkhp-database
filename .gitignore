@@ -1,4 +1,4 @@
-# Cấu hình kết nối chứa mật khẩu (T20): chỉ commit bản mẫu db.properties.example
+# Cấu hình kết nối chứa mật khẩu (T17): chỉ commit bản mẫu db.properties.example
 db.properties
 **/db.properties
 

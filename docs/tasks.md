@@ -54,7 +54,7 @@ Mục tiêu: Hoàn thành và **nộp đủ 6 hạng mục trước 23h59 ngày 
 
 | ID | Mã | Việc | Người | Ngày | Giờ | Trạng thái | Tiêu chí nghiệm thu |
 | --- | --- | --- | --- | --- | --- | --- | --- |
-| T17 | F13 | Java CLI JDBC rút gọn (`Db.java`, `db.properties`, `ErrorMapper`, `App.java`) | Minh Quang | 16/12 | 4 | Not Started | Kết nối bằng `dkhp_app`, `PreparedStatement`; chạy tốt 4–5 truy vấn/thao tác tiêu biểu & in kết quả rõ trên Terminal (không commit mật khẩu) |
+| T17 | F13 | Java CLI JDBC rút gọn (`Db.java`, `db.properties`, `ErrorMapper`, `App.java`) | Minh Quang | 16/12 | 4 | Done | Kết nối bằng `dkhp_app`, `PreparedStatement`; chạy tốt 4–5 truy vấn/thao tác tiêu biểu & in kết quả rõ trên Terminal (không commit mật khẩu) |
 | T18 | F17 | 20 câu SQL cá nhân — **Duy Vũ** (10 CB ≥ 6 SELECT + 10 NC đủ 10 kỹ thuật) | Duy Vũ | 16/12 | 4 | Not Started | Đủ 20 câu đúng cơ cấu PDF trong `sql/queries/duy_vu.sql`, gồm `Backup/Restore` (`nganh`), `Transaction` có hủy, `Role` GV, `Index` + `EXPLAIN`; không trùng Minh Quang |
 | T19 | F17 | 20 câu SQL cá nhân — **Minh Quang** (10 CB ≥ 6 SELECT + 10 NC đủ 10 kỹ thuật) | Minh Quang | 16/12 | 4 | Not Started | Đủ 20 câu đúng cơ cấu PDF trong `sql/queries/minh_quang.sql`, gồm `Backup/Restore` (`phong`), `Procedure` riêng gọi `CALL`, `Transaction` có hủy, `Role` `dkhp_app`, `Index` + `EXPLAIN`; không trùng Duy Vũ |
 | T20 | F17 | Chụp ảnh kết quả & quay **Video 20 câu (Duy Vũ)** | Duy Vũ | 17/12 | 3 | Not Started | Đủ 20 ảnh kết quả rõ nét + 1 video quay màn hình chạy đủ 20 câu khớp 100% câu lệnh |

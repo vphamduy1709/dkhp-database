@@ -1,0 +1,407 @@
+%% SINH TỰ ĐỘNG từ sql/queries/duy_vu.sql bằng gen_cau_lenh.py -- không sửa tay.
+\subsection{Câu lệnh của Phạm Duy Vũ}\label{sec:cau-duy_vu}
+
+\begin{caulenh}{1}{CB}{SELECT + WHERE (sinh\_vien)}{cau:duy_vu:01}
+\mota{Liệt kê mã, họ tên và mã ngành của sinh viên thuộc ngành CNTT.}
+\begin{lstlisting}
+SELECT ma_sv, ho_ten, ma_nganh
+FROM sinh_vien
+WHERE ma_nganh = 'CNTT'
+ORDER BY ma_sv;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau01-1.png}
+\end{caulenh}
+
+\begin{caulenh}{2}{CB}{SELECT + WHERE (hoc\_phan)}{cau:duy_vu:02}
+\mota{Liệt kê học phần có số tín chỉ từ 3 trở lên.}
+\begin{lstlisting}
+SELECT ma_hp, ten_hp, so_tin_chi
+FROM hoc_phan
+WHERE so_tin_chi >= 3
+ORDER BY so_tin_chi DESC;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau02-1.png}
+\end{caulenh}
+
+\begin{caulenh}{3}{CB}{SELECT + JOIN (sinh\_vien + nganh)}{cau:duy_vu:03}
+\mota{Liệt kê sinh viên sinh từ năm 2006 trở đi kèm tên ngành.}
+\begin{lstlisting}
+SELECT sv.ma_sv, sv.ho_ten, n.ten_nganh
+FROM sinh_vien sv
+JOIN nganh n ON n.ma_nganh = sv.ma_nganh
+WHERE sv.ngay_sinh >= '2006-01-01'
+ORDER BY sv.ma_sv;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau03-1.png}
+\end{caulenh}
+
+\begin{caulenh}{4}{CB}{SELECT + GROUP BY (sinh\_vien)}{cau:duy_vu:04}
+\mota{Đếm số sinh viên theo từng ngành.}
+\begin{lstlisting}
+SELECT ma_nganh, COUNT(*) AS so_sv
+FROM sinh_vien
+GROUP BY ma_nganh
+ORDER BY so_sv DESC;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau04-1.png}
+\end{caulenh}
+
+\begin{caulenh}{5}{CB}{SELECT + GROUP BY + HAVING (ket\_qua)}{cau:duy_vu:05}
+\mota{Liệt kê sinh viên có từ 5 lượt điểm trở lên.}
+\begin{lstlisting}
+SELECT ma_sv, COUNT(*) AS so_lop
+FROM ket_qua
+GROUP BY ma_sv
+HAVING COUNT(*) >= 5
+ORDER BY so_lop DESC;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau05-1.png}
+\end{caulenh}
+
+\begin{caulenh}{6}{CB}{SELECT + GROUP BY (ket\_qua)}{cau:duy_vu:06}
+\mota{Tính điểm trung bình và điểm cao nhất của từng sinh viên.}
+\begin{lstlisting}
+SELECT ma_sv, ROUND(AVG(diem), 2) AS diem_tb, MAX(diem) AS diem_max
+FROM ket_qua
+GROUP BY ma_sv
+ORDER BY diem_tb DESC;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau06-1.png}
+\end{caulenh}
+
+\begin{caulenh}{7}{CB}{INSERT (hoc\_phan)}{cau:duy_vu:07}
+\mota{Thêm một học phần kiểm thử mới vào bảng hoc\_phan.}
+\begin{lstlisting}
+INSERT INTO hoc_phan (ma_hp, ten_hp, so_tin_chi)
+VALUES ('TEST-CB', 'Học phần thử', 3);
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau07-1.png}
+\end{caulenh}
+
+\begin{caulenh}{8}{CB}{UPDATE (hoc\_phan)}{cau:duy_vu:08}
+\mota{Đổi tên học phần kiểm thử TEST-CB.}
+\begin{lstlisting}
+UPDATE hoc_phan
+SET ten_hp = 'Học phần thử nghiệm'
+WHERE ma_hp = 'TEST-CB';
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau08-1.png}
+\end{caulenh}
+
+\begin{caulenh}{9}{CB}{UPDATE (hoc\_phan)}{cau:duy_vu:09}
+\mota{Đổi số tín chỉ của học phần kiểm thử TEST-CB lên 4.}
+\begin{lstlisting}
+UPDATE hoc_phan
+SET so_tin_chi = 4
+WHERE ma_hp = 'TEST-CB';
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau09-1.png}
+\end{caulenh}
+
+\begin{caulenh}{10}{CB}{DELETE (hoc\_phan)}{cau:duy_vu:10}
+\mota{Xóa học phần kiểm thử TEST-CB để giữ sạch dữ liệu mẫu.}
+\begin{lstlisting}
+DELETE FROM hoc_phan
+WHERE ma_hp = 'TEST-CB';
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau10-1.png}
+\end{caulenh}
+
+\begin{caulenh}{11}{NC}{Truy vấn lồng (Subquery) - Nhóm A}{cau:duy_vu:11}
+\mota{Liệt kê các sinh viên có điểm trung bình cao hơn điểm TB toàn trường.}
+\begin{lstlisting}
+SELECT
+    ma_sv,
+    ROUND(AVG(diem), 2) AS diem_tb
+FROM ket_qua
+GROUP BY ma_sv
+HAVING AVG(diem) > (
+    SELECT AVG(diem)
+    FROM ket_qua
+)
+ORDER BY diem_tb DESC;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau11-1.png}
+\end{caulenh}
+
+\begin{caulenh}{12}{NC}{CTE (WITH) - Nhóm A}{cau:duy_vu:12}
+\mota{Tính điểm trung bình và số lớp có điểm của từng sinh viên, sau đó lọc các sinh viên đạt điểm trung bình từ 8.0 trở lên.}
+\begin{lstlisting}
+WITH diem_tb_sv AS (
+    SELECT
+        ma_sv,
+        COUNT(*) AS so_lop,
+        ROUND(AVG(diem), 2) AS diem_tb
+    FROM ket_qua
+    GROUP BY ma_sv
+)
+SELECT
+    ma_sv,
+    so_lop,
+    diem_tb
+FROM diem_tb_sv
+WHERE diem_tb >= 8.0
+ORDER BY diem_tb DESC;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau12-1.png}
+\end{caulenh}
+
+\begin{caulenh}{13}{NC}{View - Nhóm A}{cau:duy_vu:13}
+\mota{Tạo view danh sách các lớp học phần đang mở và truy vấn các lớp kỳ 20261.}
+\begin{lstlisting}
+CREATE OR REPLACE VIEW v_lop_dang_mo AS
+SELECT
+    ma_lop,
+    ma_hp,
+    ma_hoc_ky,
+    ma_gv,
+    si_so_toi_da
+FROM lop
+WHERE trang_thai = 'MO';
+
+SELECT *
+FROM v_lop_dang_mo
+WHERE ma_hoc_ky = '20261'
+ORDER BY ma_lop;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau13-1.png}
+\end{caulenh}
+
+\begin{caulenh}{14}{NC}{Index - Nhóm A}{cau:duy_vu:14}
+\mota{Tạo index idx\_dkhp\_sv\_hk trên bảng dang\_ky\_hoc\_phan (ma\_sv, ma\_hoc\_ky) và dùng EXPLAIN ANALYZE để kiểm chứng truy vấn sử dụng Index Scan.}
+\begin{lstlisting}
+CREATE INDEX IF NOT EXISTS idx_dkhp_sv_hk
+    ON dang_ky_hoc_phan (ma_sv, ma_hoc_ky);
+
+EXPLAIN ANALYZE
+SELECT id, ma_sv, ma_hp, ma_hoc_ky, trang_thai
+FROM dang_ky_hoc_phan
+WHERE ma_sv = 'SV001' AND ma_hoc_ky = '20261';
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau14-1.png}
+\end{caulenh}
+
+\begin{caulenh}{15}{NC}{Function - Nhóm B}{cau:duy_vu:15}
+\mota{Tạo hàm fn\_dem\_sv\_dkhp(p\_ma\_hp, p\_ma\_hk) đếm số sinh viên đang có đăng ký học phần hiệu lực ('DA\_DANG\_KY') của một học phần trong kỳ.}
+\begin{lstlisting}
+CREATE OR REPLACE FUNCTION fn_dem_sv_dkhp(
+    p_ma_hp VARCHAR,
+    p_ma_hk VARCHAR
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+    v_so_sv INTEGER;
+BEGIN
+    SELECT COUNT(*)
+    INTO v_so_sv
+    FROM dang_ky_hoc_phan
+    WHERE ma_hp      = p_ma_hp
+      AND ma_hoc_ky  = p_ma_hk
+      AND trang_thai = 'DA_DANG_KY';
+
+    RETURN v_so_sv;
+END;
+$$;
+
+SELECT fn_dem_sv_dkhp('IT4500', '20261') AS so_sv_it4500_20261;
+SELECT fn_dem_sv_dkhp('MI1141', '20261') AS so_sv_mi1141_20261;
+SELECT fn_dem_sv_dkhp('IT1110', '20251') AS so_sv_it1110_20251;
+SELECT fn_dem_sv_dkhp('IT1110', '20261') AS so_sv_it1110_20261;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau15-1.png}
+\end{caulenh}
+
+\begin{caulenh}{16}{NC}{Procedure (CALL) - Nhóm B}{cau:duy_vu:16}
+\mota{Tạo thủ tục sp\_huy\_dkhp(p\_ma\_sv, p\_ma\_hp, p\_ma\_hk) để hủy đăng ký học phần hiệu lực (đổi trang\_thai sang 'DA\_HUY', không xóa dòng).}
+\begin{lstlisting}
+CREATE OR REPLACE PROCEDURE sp_huy_dkhp(
+    p_ma_sv VARCHAR,
+    p_ma_hp VARCHAR,
+    p_ma_hk VARCHAR
+)
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    UPDATE dang_ky_hoc_phan
+    SET trang_thai = 'DA_HUY'
+    WHERE ma_sv      = p_ma_sv
+      AND ma_hp      = p_ma_hp
+      AND ma_hoc_ky  = p_ma_hk
+      AND trang_thai = 'DA_DANG_KY';
+
+    IF NOT FOUND THEN
+        RAISE EXCEPTION 'Không tìm thấy ĐKHP hiệu lực của % cho môn % kỳ %',
+            p_ma_sv, p_ma_hp, p_ma_hk
+            USING ERRCODE = 'P0002';
+    END IF;
+END;
+$$;
+
+-- Minh họa gọi bằng CALL (bọc trong BEGIN ... ROLLBACK để không làm đổi dữ liệu mẫu)
+BEGIN;
+UPDATE cau_hinh
+SET gia_tri = '2026-08-05 09:00:00'
+WHERE khoa = 'ngay_he_thong';
+
+CALL sp_huy_dkhp('SV010', 'MI1141', '20261');
+
+SELECT ma_sv, ma_hp, ma_hoc_ky, trang_thai
+FROM dang_ky_hoc_phan
+WHERE ma_sv = 'SV010' AND ma_hp = 'MI1141' AND ma_hoc_ky = '20261';
+ROLLBACK;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau16-1.png}
+\end{caulenh}
+
+\begin{caulenh}{17}{NC}{Trigger + minh chứng - Nhóm B}{cau:duy_vu:17}
+\mota{Tạo trigger trg\_phong\_gioi\_han\_suc\_chua chặn thêm/sửa phòng học có sức chứa lớn hơn 300 chỗ và minh chứng khi trigger được kích hoạt.}
+\begin{lstlisting}
+CREATE OR REPLACE FUNCTION fn_trg_phong_gioi_han_suc_chua()
+RETURNS TRIGGER
+LANGUAGE plpgsql
+AS $$
+BEGIN
+    IF NEW.suc_chua > 300 THEN
+        RAISE EXCEPTION 'Sức chứa phòng % không được vượt quá 300 (nhận %)',
+            NEW.ma_phong, NEW.suc_chua
+            USING ERRCODE = '23514';
+    END IF;
+    RETURN NEW;
+END;
+$$;
+
+DROP TRIGGER IF EXISTS trg_phong_gioi_han_suc_chua ON phong;
+
+CREATE TRIGGER trg_phong_gioi_han_suc_chua
+    BEFORE INSERT OR UPDATE ON phong
+    FOR EACH ROW
+    EXECUTE FUNCTION fn_trg_phong_gioi_han_suc_chua();
+
+-- Minh chứng kích hoạt trigger (bọc BEGIN ... ROLLBACK để không bẩn dữ liệu mẫu)
+BEGIN;
+-- Hợp lệ (50 <= 300) -> thành công
+INSERT INTO phong (ma_phong, toa_nha, suc_chua)
+VALUES ('TEST-P1', 'T1', 50);
+
+-- Vi phạm (400 > 300) -> bị trigger chặn với lỗi 23514
+INSERT INTO phong (ma_phong, toa_nha, suc_chua)
+VALUES ('TEST-P2', 'T1', 400);
+ROLLBACK;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau17-1.png}
+\end{caulenh}
+
+\begin{caulenh}{18}{NC}{Transaction + minh chứng hủy - Nhóm B}{cau:duy_vu:18}
+\mota{Minh họa giao dịch SQL thuần với BEGIN / COMMIT / ROLLBACK trên bảng hoc\_phan: (1) thêm học phần thành công và lưu (COMMIT); (2) sửa số tín chỉ vượt quá 6 -> khối DO ném RAISE EXCEPTION và hủy toàn bộ giao dịch (ROLLBACK), dữ liệu giữ nguyên giá trị cũ.}
+\begin{lstlisting}
+-- Trường hợp 1: Giao dịch hợp lệ -> COMMIT
+BEGIN;
+INSERT INTO hoc_phan (ma_hp, ten_hp, so_tin_chi)
+VALUES ('TEST-HP', 'Học phần thử transaction', 3);
+COMMIT;
+
+SELECT ma_hp, ten_hp, so_tin_chi
+FROM hoc_phan
+WHERE ma_hp = 'TEST-HP';
+-- Kết quả: so_tin_chi = 3 (đã được lưu)
+
+-- Trường hợp 2: Vi phạm điều kiện -> RAISE EXCEPTION & ROLLBACK
+BEGIN;
+UPDATE hoc_phan
+SET so_tin_chi = 8
+WHERE ma_hp = 'TEST-HP';
+
+DO $$
+DECLARE
+    v_tc INTEGER;
+BEGIN
+    SELECT so_tin_chi INTO v_tc
+    FROM hoc_phan
+    WHERE ma_hp = 'TEST-HP';
+
+    IF v_tc > 6 THEN
+        RAISE EXCEPTION 'Số tín chỉ phải <= 6 (nhận %)', v_tc;
+    END IF;
+END $$;
+
+ROLLBACK;
+
+SELECT ma_hp, ten_hp, so_tin_chi
+FROM hoc_phan
+WHERE ma_hp = 'TEST-HP';
+-- Kết quả: so_tin_chi vẫn là 3 (thay đổi lên 8 đã bị hủy)
+
+-- Dọn dữ liệu thử để không ảnh hưởng dữ liệu mẫu
+DELETE FROM hoc_phan WHERE ma_hp = 'TEST-HP';
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau18-1.png}
+\anhketqua{generated/img/duy_vu/cau18-2.png}
+\end{caulenh}
+
+\begin{caulenh}{19}{NC}{Role/Permission - Nhóm B}{cau:duy_vu:19}
+\mota{Tạo group role role\_giang\_vien, cấp quyền xem bảng lop, xem/nhập/sửa điểm trên bảng ket\_qua, thu hồi quyền DELETE và kiểm tra quyền. (Chạy bằng tài khoản quản trị postgres.)}
+\begin{lstlisting}
+DO $$
+BEGIN
+    IF NOT EXISTS (SELECT 1 FROM pg_roles WHERE rolname = 'role_giang_vien') THEN
+        CREATE ROLE role_giang_vien;
+    END IF;
+END $$;
+
+GRANT USAGE ON SCHEMA public TO role_giang_vien;
+GRANT SELECT ON lop, ket_qua TO role_giang_vien;
+GRANT INSERT, UPDATE (diem, ngay_nhap) ON ket_qua TO role_giang_vien;
+REVOKE DELETE ON ket_qua, lop FROM role_giang_vien;
+
+SELECT grantee, table_name, privilege_type
+FROM information_schema.role_table_grants
+WHERE grantee = 'role_giang_vien'
+  AND table_name IN ('ket_qua', 'lop')
+ORDER BY table_name, privilege_type;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau19-1.png}
+\end{caulenh}
+
+\begin{caulenh}{20}{NC}{Backup/Restore - Nhóm B}{cau:duy_vu:20}
+\mota{Sao lưu bảng danh mục nganh từ CSDL dkhp, khôi phục sang CSDL rỗng kiemtra và so sánh SELECT COUNT(*) ở cả hai CSDL. (Các lệnh pg\_dump / psql chạy trên Terminal, không phải SQL thuần.)}
+\begin{lstlisting}
+-- Bước 0 (nếu chưa có CSDL rỗng kiemtra):
+--   createdb -U postgres kiemtra
+--
+-- Bước 1: Sao lưu bảng nganh
+--   pg_dump -U postgres -t nganh -f nganh.sql dkhp
+--
+-- Bước 2: Khôi phục bảng nganh sang CSDL kiemtra
+--   psql -U postgres -d kiemtra -f nganh.sql
+--
+-- Bước 3: Kiểm tra số dòng ở cả hai CSDL (đều mong đợi 4 dòng)
+--   psql -U postgres -d dkhp    -c "SELECT COUNT(*) FROM nganh;"
+--   psql -U postgres -d kiemtra -c "SELECT COUNT(*) FROM nganh;"
+
+SELECT COUNT(*) AS so_dong_nganh FROM nganh;
+\end{lstlisting}
+\ketquanhan
+\anhketqua{generated/img/duy_vu/cau20-1.png}
+\end{caulenh}

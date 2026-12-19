@@ -1,0 +1,131 @@
+%% talkdeck.sty -- helpers cho slide bảo vệ đồ án IT3290E (Hệ thống đăng ký học phần).
+%% Chép từ bộ tham khảo "Ref Slide + Report" (FitLog), đổi nhãn sang tiếng Việt. Loaded after \usetheme{HUST} and \input{hust-setup}. Keeps the
+%% deck on a few building blocks: numbered figures and tables, keyword highlight,
+%% phone screenshots in a row, speaker notes for the PPTX.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{talkdeck}[2026/12/19 IT3290E DKHP talk deck helpers]
+
+\usetikzlibrary{positioning}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{array}
+
+%% Theme HUST nằm trong presentation/_theme; hình của slide nằm trong figures/.
+\graphicspath{{_theme/assets/}{figures/}}
+
+%% ---------------------------------------------------------------- colours
+\definecolor{deckgrey}{HTML}{7A7A7A}
+
+%% ---------------------------------------------------------------- text
+%% \hl{keyword}: the one or two words of a line the audience must remember.
+%% \leavevmode: a colour change at the very start of a wrapped table cell would
+%% otherwise push the text one line down.
+\newcommand{\hl}[1]{\leavevmode{\bfseries\color{hustalert}#1}}
+
+%% Lists: a little air between items, as in the reference deck.
+\setlist[itemize,1]{label=\textcolor{hustblack}{\textbullet}, leftmargin=1.2em, itemsep=0.55em, topsep=0.3em}
+\setlist[itemize,2]{label=\textcolor{hustalert}{\textbullet}, leftmargin=1.2em, itemsep=0.25em, topsep=0.25em}
+\setlist[enumerate,1]{label=\textcolor{hustalert}{\bfseries\arabic*.}, leftmargin=1.5em, itemsep=0.55em, topsep=0.3em}
+
+%% ---------------------------------------------------------------- sections and titles
+%% \decksection{Short name}{Full name}: the full name goes to the PDF outline,
+%% the short name to the frame titles.
+%% \T{Topic}  ->  "2. Short name — Topic" (a dash, so a topic with a colon,
+%% "DORA: four messages", does not give a title with two colons)
+%% \deckbackup after \deckthanks: the backup slides for the questions get titles
+%% "Backup — Topic", without a section number.
+\newcommand{\deck@shortsection}{}
+\newcommand{\deck@titleprefix}{}
+\newcommand{\decksection}[2]{%
+  \gdef\deck@shortsection{#1}\gdef\deck@titleprefix{\thesection.\ }\section{#2}}
+\newcommand{\deckbackup}{\gdef\deck@shortsection{Dự phòng}\gdef\deck@titleprefix{}}
+\newcommand{\T}[1]{\deck@titleprefix\deck@shortsection\ \textemdash\ #1}
+
+%% ---------------------------------------------------------------- contents
+%% The talk has about 19 pages and its section is in every slide title, so the
+%% deck has no contents slide. \deckcontents makes one if it is ever needed.
+\newcommand{\deck@tocline}{%
+  \leavevmode\large\makebox[1.7em][l]{\inserttocsectionnumber.}\inserttocsection\par}
+\setbeamertemplate{section in toc}{\mdseries\color{hustblack}\deck@tocline}
+\setbeamertemplate{section in toc shaded}{\mdseries\color{hustblack!32}\deck@tocline}
+\newcommand{\deckcontentsname}{Nội dung}
+\newcommand{\deckcontents}{%
+  \begin{frame}{\deckcontentsname}
+    \tableofcontents[hideallsubsections]
+  \end{frame}}
+\AtBeginSection[]{}
+
+%% ---------------------------------------------------------------- end of the main deck
+%% Last slide of the talk: \deckthanks[what the presenter says]{Thank you!}{Questions}
+%% It also writes "<page>|%%MAIN-END%%" to main.notes: build.py counts the main
+%% pages up to this slide; the backup slides after it are not counted.
+\newcommand{\deckthanks}[3][]{%
+  \begin{hustdarkframe}
+    \if\relax\detokenize{#1}\relax\else\speak{#1}\fi
+    \immediate\write\deck@notes{\thepage|\@percentchar\@percentchar MAIN-END\@percentchar\@percentchar}%
+    \centering
+    \vspace*{0.22\paperheight}
+    {\Huge\bfseries\color{white}#2\par}
+    \vspace{1.2em}
+    {\Large\color{white}#3\par}
+  \end{hustdarkframe}%
+  %% hustdarkframe does not count itself; count it, so the number printed on a
+  %% backup slide stays equal to its page in the PDF (what build.py reports).
+  \addtocounter{framenumber}{1}}
+
+%% ---------------------------------------------------------------- figures
+\newcommand{\deckfigurename}{Hình}
+\newcommand{\decktablename}{Bảng}
+\newcounter{deckfig}
+\newcounter{decktab}
+\newcommand{\figcaption}[1]{%
+  \refstepcounter{deckfig}%
+  {\par\vskip 3pt\centering\footnotesize\itshape \deckfigurename\ \thedeckfig. #1\par}}
+\newcommand{\tabcaption}[1]{%
+  \refstepcounter{decktab}%
+  {\centering\footnotesize\itshape \decktablename\ \thedecktab. #1\par\vskip 3pt}}
+%% \fig[<includegraphics options>]{file}{caption}: one centred figure with its caption.
+\newcommand{\fig}[3][width=0.9\linewidth]{%
+  {\centering\includegraphics[#1]{#2}\par}\figcaption{#3}}
+%% \phone[<height>]{file}{label}: one phone screenshot (status bar cropped) with a
+%% short label under it. Put two or three side by side, separated by \hfill or \hspace.
+\newsavebox\deck@phonebox
+\newcommand{\phone}[3][6cm]{%
+  \sbox\deck@phonebox{\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.5pt}%
+    \fcolorbox{hustblack!35}{white}{\includegraphics[height=#1]{#2}}}%
+  \begin{minipage}[t]{\wd\deck@phonebox}
+    \centering\usebox\deck@phonebox\par
+    \vskip 3pt{\footnotesize\centering #3\par}
+  \end{minipage}}
+%% Thin grey frame around a screenshot so that a white page does not melt into the slide.
+\newcommand{\shot}[2][width=\linewidth]{%
+  {\setlength{\fboxsep}{0pt}\setlength{\fboxrule}{0.4pt}%
+   \fcolorbox{hustblack!25}{white}{\includegraphics[#1]{#2}}}}
+%% \deckplaceholder[<width>]{<height>}{<what goes here>}: a dashed box that holds
+%% the place of a figure or screenshot not made yet. None may remain in the talk.
+\newcommand{\deckplaceholder}[3][\linewidth]{%
+  {\centering
+   \begin{tikzpicture}
+     %% minus the stroke width, so the drawn box is exactly #1 wide
+     \node[draw=deckgrey, dashed, line width=0.6pt, rounded corners=2pt,
+           minimum width=#1 - 0.6pt, minimum height=#2, align=center, text width=#1 - 12pt,
+           font=\footnotesize, text=deckgrey] {#3};
+   \end{tikzpicture}\par}}
+
+%% ---------------------------------------------------------------- tables
+%% L{width} and Y (the X column of tabularx) wrap text; both centre it vertically
+%% in the row, like the X column of the theme, so mixed rows stay aligned.
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}m{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcommand{\thead}[1]{\textbf{#1}}
+\renewcommand{\arraystretch}{1.18}
+
+%% ---------------------------------------------------------------- speaker notes
+%% \speak{...} inside a frame: what the presenter says on this slide. Written to
+%% \jobname.notes as "<page>|<text>"; build.py puts it in the notes of the PPTX.
+\newwrite\deck@notes
+\immediate\openout\deck@notes=\jobname.notes
+\newcommand{\speak}[1]{\immediate\write\deck@notes{\thepage|\unexpanded{#1}}}
+\AtEndDocument{\immediate\closeout\deck@notes}
+
+\endinput

@@ -1,0 +1,135 @@
+%% report.sty -- định dạng báo cáo đồ án IT3290E (Hệ thống đăng ký học phần tín chỉ).
+%% Dùng cho main.tex (báo cáo) và phieu_tong_hop.tex (phiếu 1 trang).
+%% Màu lấy theo nhận diện thương hiệu ĐHBK Hà Nội, giống theme slide (presentation/_theme).
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{report}[2026/12/19 IT3290E report style]
+
+\RequirePackage{iftex}
+\ifPDFTeX
+  \PackageError{report}{Báo cáo cần LuaLaTeX hoặc XeLaTeX}{Dùng latexmk (latexmkrc đã chọn LuaLaTeX).}
+\fi
+
+%% ---------------------------------------------------------------- trang và font
+\RequirePackage[a4paper, top=2.5cm, bottom=2.5cm, left=3cm, right=2cm, headheight=15pt]{geometry}
+\RequirePackage{fontspec}
+\RequirePackage{polyglossia}
+\setdefaultlanguage{vietnamese}
+%% Times New Roman (có sẵn trên macOS/Windows); nếu không có thì TeX Gyre Termes (đi kèm TeX Live)
+\IfFontExistsTF{Times New Roman}{\setmainfont{Times New Roman}}{%
+  \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
+    ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
+\RequirePackage{setspace}
+\setstretch{1.2}
+\setlength{\parskip}{4pt}
+\setlength{\parindent}{0pt}
+
+%% ---------------------------------------------------------------- màu
+\RequirePackage{xcolor}
+\definecolor{hustnavy}{HTML}{003366}
+\definecolor{hustred}{HTML}{C02034}
+\definecolor{hustorange}{HTML}{F57F20}
+\definecolor{hustgray}{HTML}{7A7A7A}
+
+%% ---------------------------------------------------------------- tiêu đề mục
+\RequirePackage{titlesec}
+\titleformat{\section}{\Large\bfseries\color{hustnavy}}{\thesection.}{0.5em}{}
+\titleformat{\subsection}{\large\bfseries\color{hustnavy}}{\thesubsection.}{0.5em}{}
+\titleformat{\subsubsection}{\normalsize\bfseries}{\thesubsubsection.}{0.5em}{}
+\titlespacing*{\section}{0pt}{14pt}{6pt}
+\titlespacing*{\subsection}{0pt}{10pt}{4pt}
+
+%% ---------------------------------------------------------------- đầu trang, chân trang
+\RequirePackage{fancyhdr}
+\pagestyle{fancy}
+\fancyhf{}
+\fancyhead[L]{\small\color{hustgray}IT3290E -- Hệ thống đăng ký học phần tín chỉ}
+\fancyhead[R]{\small\color{hustgray}\leftmark}
+\fancyfoot[C]{\small\thepage}
+\renewcommand{\headrulewidth}{0.4pt}
+\renewcommand{\sectionmark}[1]{\markboth{\thesection.\ #1}{}}
+
+%% ---------------------------------------------------------------- bảng, hình, liên kết
+\RequirePackage{graphicx}
+\graphicspath{{figures/}}
+\RequirePackage{booktabs}
+\RequirePackage{tabularx}
+\RequirePackage{longtable}
+\RequirePackage{array}
+\RequirePackage{multirow}
+\RequirePackage{enumitem}
+\setlist{itemsep=2pt, topsep=3pt}
+\newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
+\newcolumntype{Y}{>{\raggedright\arraybackslash}X}
+\newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
+\renewcommand{\arraystretch}{1.2}
+\RequirePackage{caption}
+\captionsetup{font=small, labelfont={bf,color=hustnavy}, labelsep=period}
+\RequirePackage{float}
+\RequirePackage{tikz}
+\RequirePackage[hidelinks]{hyperref}
+
+%% ---------------------------------------------------------------- văn bản
+\newcommand{\code}[1]{\texttt{#1}}
+%% \todo{...}: nhắc việc còn thiếu, in đỏ. Không được còn \todo nào trong bản nộp.
+\newcommand{\todo}[1]{\leavevmode{\color{hustred}\textbf{[TODO: #1]}}}  % \leavevmode: màu ở đầu ô bảng không đẩy chữ xuống dòng
+%% \placeholder[<rộng>]{<cao>}{<mô tả>}: ô nét đứt giữ chỗ cho hình chưa có.
+\newcommand{\placeholder}[3][\linewidth]{%
+  {\centering
+   \begin{tikzpicture}
+     \node[draw=hustgray, dashed, line width=0.6pt, rounded corners=2pt,
+           minimum width=#1 - 0.6pt, minimum height=#2, align=center, text width=#1 - 12pt,
+           font=\small, text=hustgray] {#3};
+   \end{tikzpicture}\par}}
+%% \figorbox[<options>]{file}{<cao ô chờ>}{<mô tả>}: có file trong figures/ thì chèn,
+%% chưa có thì vẽ ô nhắc việc.
+\newcommand{\figorbox}[4][width=\linewidth]{%
+  \IfFileExists{figures/#2}%
+    {{\centering\includegraphics[#1]{#2}\par}}%
+    {\placeholder{#3}{TODO: #4\\(lưu thành \code{\detokenize{report/figures/#2}})}}}
+
+%% ---------------------------------------------------------------- code SQL
+\RequirePackage{listings}
+\lstdefinestyle{sql}{
+  language=SQL,
+  morekeywords={RETURNS,TRIGGER,LANGUAGE,plpgsql,RAISE,EXCEPTION,USING,ERRCODE,
+    FOR,PERFORM,COALESCE,VIEW,REPLACE,WITH,RECURSIVE,DECLARE,BEGIN,END,IF,THEN,ELSIF,
+    CALL,PROCEDURE,FUNCTION,EXPLAIN,ANALYZE,ROLLBACK,COMMIT,GRANT,REVOKE,ROLE,INDEX,
+    EXISTS,FOUND,STABLE,RETURN,EACH,ROW,EXECUTE,DO,ROUND,AVG,MAX,MIN,SUM,COUNT},
+  basicstyle=\ttfamily\footnotesize,
+  keywordstyle=\bfseries\color{hustnavy},
+  stringstyle=\color{hustorange!85!black},
+  commentstyle=\itshape\color{hustgray},
+  backgroundcolor=\color{hustnavy!4},
+  frame=single, rulecolor=\color{hustnavy!30}, framerule=0.4pt,
+  columns=fullflexible, keepspaces=true, breaklines=true, showstringspaces=false,
+  tabsize=4, aboveskip=4pt, belowskip=4pt, xleftmargin=3pt, xrightmargin=3pt
+}
+\lstset{style=sql}
+%% lstvi.sty: listings in đúng chữ có dấu; chọn font code có đủ dấu tiếng Việt
+\RequirePackage{lstvi}
+\lstvisetmono[0.92]
+
+%% ---------------------------------------------------------------- 20 câu lệnh cá nhân
+%% Do generated/*.tex sinh ra (gen_cau_lenh.py), không sửa tay.
+%% \begin{caulenh}{<stt>}{<CB|NC>}{<loại / kỹ thuật>}{<label>} ... \end{caulenh}
+%% Mục 5 chiếm nhiều trang nhất (40 câu). Báo cáo bị giới hạn 10–20 trang nên câu lệnh
+%% in nhỏ, giãn dòng 1.0, mỗi ảnh kết quả cao tối đa \ketquaheight. Chỉnh 2 thông số này nếu thừa/thiếu trang.
+\newlength{\ketquaheight}
+\setlength{\ketquaheight}{7.5cm}
+\newenvironment{caulenh}[4]{%
+  \par\smallskip\noindent
+  \begingroup\small\setstretch{1.0}%
+  \lstset{basicstyle=\ttfamily\scriptsize, aboveskip=2pt, belowskip=2pt}%
+  {\color{hustnavy}\rule{\linewidth}{0.6pt}}\par\nopagebreak
+  \noindent\textbf{Câu #1}\quad\colorbox{hustnavy!12}{\textbf{#2}}\quad\textit{#3}\label{#4}\par\nopagebreak}
+  {\par\endgroup}
+\newcommand{\mota}[1]{\noindent\textbf{Yêu cầu:} #1\par\nopagebreak}
+%% \anhketqua{<đường dẫn>}: một ảnh kết quả (câu có nhiều ảnh thì gọi nhiều lần).
+%% \ketquathieu{<NN>}{<mã câu>}: ô nét đứt nhắc việc khi câu chưa có ảnh.
+\newcommand{\ketquanhan}{\noindent\textbf{Kết quả:}\par\nopagebreak}
+\newcommand{\anhketqua}[1]{%
+  {\centering\includegraphics[width=0.85\linewidth, height=\ketquaheight, keepaspectratio]{#1}\par\vskip 2pt}}
+\newcommand{\ketquathieu}[2]{%
+  \placeholder[0.85\linewidth]{2cm}{TODO: ảnh kết quả câu #1 (lưu \code{\detokenize{report/results/<ten>/#2 ....png}})}}
+
+\endinput

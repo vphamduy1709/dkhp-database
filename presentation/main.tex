@@ -1,0 +1,310 @@
+%% =============================================================================
+%% Hệ thống đăng ký học phần tín chỉ -- slide bảo vệ đồ án Cơ sở dữ liệu (IT3290E), HUST.
+%% Thời lượng: 6 phút cho cả trình bày và demo Java (khoảng 3,5 phút slide + 2,5 phút demo).
+%% Slide và lời thoại bằng tiếng Việt. Lời thoại viết trong \speak{...} (ghi ra main.notes).
+%% Cùng theme và quy trình build với bộ tham khảo "Ref Slide + Report" (FitLog):
+%% _theme/ (theme Beamer HUST), talkdeck.sty, latexmkrc (LuaLaTeX).
+%% Build:  latexmk main.tex      (hoặc: TEXINPUTS=./_theme//: lualatex main.tex, chạy 2 lần)
+%%
+%% Nguồn nội dung (phải khớp với repo trước khi nộp):
+%%   docs/spec.md, docs/business_rules.md, docs/schema.md, sql/*.sql, java/README.md.
+%% Việc còn lại được đánh dấu TODO. Tìm "TODO" trước khi nộp: không được còn ô
+%% \deckplaceholder nào trong bản nộp.
+%% =============================================================================
+
+\documentclass[aspectratio=169,11pt]{beamer}
+
+\usetheme[
+  color=blue,
+  font=lato,
+  titlefont=same,
+  footerlogo=full,
+  bar=thin,
+  titlepage=cover,
+  sectionpage=none,
+  numbering=plain,
+  progressbar=off,
+  framebg=off,
+  footermeta=off
+]{HUST}
+
+\input{hust-setup}
+\usepackage{talkdeck}
+\usetikzlibrary{positioning,fit,arrows.meta,calc}
+\usepackage{adjustbox}
+
+\newcommand{\code}[1]{\texttt{#1}}
+\newcommand{\codecaption}[1]{{\par\vskip 1pt\centering\footnotesize\itshape #1\par}}
+
+%% \figorbox[<options>]{file}{<chiều cao ô chờ>}{<mô tả ô chờ>}:
+%% có file trong figures/ thì chèn hình, chưa có thì vẽ ô nét đứt nhắc việc.
+\newcommand{\figorbox}[4][width=\linewidth]{%
+  \IfFileExists{figures/#2}%
+    {{\centering\includegraphics[#1]{#2}\par}}%
+    {\deckplaceholder{#3}{TODO: #4\\(lưu thành \code{\detokenize{figures/#2}})}}}
+
+%% SQL cho listings (style "hustcode" của theme cho màu)
+\lstdefinestyle{deckcode}{style=hustcode, language=SQL, numbers=none,
+  morekeywords={RETURNS,TRIGGER,LANGUAGE,plpgsql,RAISE,EXCEPTION,USING,ERRCODE,
+    FOR,PERFORM,COALESCE,VIEW,REPLACE,WITH,DECLARE,BEGIN,END,IF,THEN,ELSIF},
+  extendedchars=true, columns=fullflexible, keepspaces=true, xleftmargin=3.5pt, framexleftmargin=0pt,
+  basicstyle=\ttfamily\fontsize{6.2}{7.3}\selectfont, aboveskip=2pt, belowskip=2pt}
+\lstset{style=deckcode}
+%% lstvi.sty: listings in đúng chữ có dấu, và chọn font code có đủ dấu tiếng Việt
+\usepackage{lstvi}
+\lstvisetmono[0.9]
+
+%% Style TikZ dùng chung cho sơ đồ quy trình
+\tikzset{
+  box/.style={draw=hustnavy, line width=0.7pt, rounded corners=2pt, fill=hustnavy!6,
+              align=center, font=\scriptsize, inner sep=3pt, minimum height=1.0cm, text width=2.05cm},
+  ybox/.style={box, fill=hustyellow!25},
+  arrow/.style={-{Stealth[length=2.2mm]}, line width=0.7pt, draw=hustnavy},
+}
+
+\title[Đăng ký học phần]{Hệ thống đăng ký học phần tín chỉ}
+\subtitle{Đồ án Cơ sở dữ liệu (IT3290E)}
+\author[Phạm Duy Vũ, Dương Minh Quang]{Phạm Duy Vũ \textperiodcentered\ 202417222\\ Dương Minh Quang \textperiodcentered\ 202417187}
+\date{}
+
+\begin{document}
+
+%% ----------------------------------------------------------------------------- 0. bìa (0:00-0:15)
+\begin{frame}[plain]
+  \titlepage
+  \speak{TODO: Chào thầy cô. Nhóm em gồm Phạm Duy Vũ và Dương Minh Quang. Đề tài của nhóm là hệ thống đăng ký học phần tín chỉ, cài đặt trên PostgreSQL và một ứng dụng Java JDBC chạy trên Terminal.}
+\end{frame}
+
+%% ============================================================================= 1
+\decksection{Bài toán}{Giới thiệu bài toán}
+
+%% ----------------------------------------------------------------------------- 1. (0:15-0:50)
+\begin{frame}{\T{Quy trình đăng ký hai pha}}
+  \speak{TODO: Mỗi học kỳ có ba đợt. Ở đợt học phần, sinh viên đăng ký môn chưa cần chọn lớp. Phòng đào tạo dựa vào số đăng ký để mở lớp, xếp lịch và phòng. Sau đó sinh viên chọn lớp ở đợt chính thức, sửa ở đợt điều chỉnh. Cuối cùng PĐT chốt danh sách, lớp thiếu sĩ số bị hủy, giảng viên nhập điểm để xét tiên quyết kỳ sau.}
+  \centering
+  \begin{tikzpicture}[node distance=0.32cm]
+    \node[box]  (a) {PĐT tạo học kỳ, 3 đợt, giới hạn tín chỉ};
+    \node[ybox, right=of a] (b) {\textbf{Đợt học phần}\\SV đăng ký môn (chưa chọn lớp)};
+    \node[box,  right=of b] (c) {PĐT thống kê nhu cầu, mở lớp, xếp lịch, phòng};
+    \node[ybox, right=of c] (d) {\textbf{Đợt lớp chính thức}\\SV chọn lớp của môn đã ĐK};
+    \node[ybox, below=0.9cm of d] (e) {\textbf{Đợt điều chỉnh}\\đăng ký, hủy, đổi lớp};
+    \node[box,  left=of e] (f) {PĐT chốt danh sách: hủy lớp thiếu sĩ số};
+    \node[box,  left=of f] (g) {GV nhập điểm (0--10)};
+    \node[box,  left=of g] (h) {Điểm cao nhất dùng xét tiên quyết kỳ sau};
+    \draw[arrow] (a) -- (b); \draw[arrow] (b) -- (c); \draw[arrow] (c) -- (d);
+    \draw[arrow] (d) -- (e); \draw[arrow] (e) -- (f); \draw[arrow] (f) -- (g); \draw[arrow] (g) -- (h);
+  \end{tikzpicture}
+  \figcaption{Vòng đời một học kỳ (docs/spec.md, mục 3)}
+  \vskip 6pt
+  \footnotesize
+  Ràng buộc đặc thù: \hl{môn tiên quyết}, \hl{giới hạn tín chỉ 12--24}, \hl{sĩ số lớp},
+  \hl{chống trùng lịch} (SV, giảng viên, phòng). % TODO: rút gọn nếu quá dài khi nói
+\end{frame}
+
+%% ----------------------------------------------------------------------------- 2. (0:50-1:20)
+\begin{frame}{\T{Người dùng và chức năng}}
+  \speak{TODO: Hệ thống có ba vai trò. Sinh viên chỉ thao tác dữ liệu của mình. Phòng đào tạo quản lý danh mục, mở lớp và chốt danh sách. Giảng viên chỉ xem lớp được phân công và nhập điểm.}
+  \tabcaption{Ba vai trò (docs/spec.md, mục 2)}
+  \small
+  \begin{tabularx}{\linewidth}{@{}L{2.4cm}YL{3.6cm}@{}}
+    \toprule
+    \thead{Vai trò} & \thead{Chức năng chính} & \thead{Giới hạn} \\
+    \midrule
+    Sinh viên & Đăng ký/hủy học phần; đăng ký/hủy/đổi lớp; xem TKB, lịch sử, điểm, GPA & Chỉ dữ liệu của mình \\
+    Phòng đào tạo & Quản lý học phần, tiên quyết, học kỳ, đợt, lớp, lịch; thống kê nhu cầu; chốt danh sách & Toàn quyền danh mục \\
+    Giảng viên & Xem lớp được phân công và danh sách SV; nhập/sửa điểm & Chỉ lớp của mình \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+%% ============================================================================= 2
+\decksection{CSDL}{Thiết kế cơ sở dữ liệu}
+
+%% ----------------------------------------------------------------------------- 3. (1:20-2:00)
+\begin{frame}{\T{ERD 14 bảng (3NF)}}
+  \speak{TODO: CSDL có 14 bảng chuẩn hóa 3NF, chia 5 nhóm. Không lưu thuộc tính dẫn xuất như GPA hay sĩ số hiện tại. Hủy đăng ký chỉ đổi trạng thái, không xóa bản ghi.}
+  \begin{columns}[T]
+    \begin{column}{0.66\textwidth}
+      \figorbox[height=5.4cm]{erd.png}{5.4cm}{ảnh ERD xuất từ docs/erd.drawio}
+      \figcaption{ERD mức khái niệm}
+    \end{column}
+    \begin{column}{0.32\textwidth}
+      \scriptsize
+      \begin{tabularx}{\linewidth}{@{}L{1.25cm}Y@{}}
+        \toprule
+        \thead{Nhóm} & \thead{Bảng} \\
+        \midrule
+        Danh mục & \code{nganh}, \code{sinh\_vien}, \code{giang\_vien}, \code{phong}, \code{hoc\_phan}, \code{tien\_quyet} \\
+        Học kỳ & \code{hoc\_ky}, \code{dot\_dang\_ky} \\
+        Mở lớp & \code{lop}, \code{lich\_hoc} \\
+        Đăng ký & \code{dang\_ky\_hoc\_phan}, \code{dang\_ky\_lop}, \code{ket\_qua} \\
+        Hỗ trợ & \code{cau\_hinh} \\
+        \bottomrule
+      \end{tabularx}
+      \vskip 6pt
+      Dữ liệu: \hl{TODO} dòng ở bảng chính (\code{sinh\_vien}, \code{dang\_ky\_hoc\_phan}, \code{dang\_ky\_lop}, \code{ket\_qua}).
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ----------------------------------------------------------------------------- 4. (2:00-2:40)
+\begin{frame}{\T{Ràng buộc nghiệp vụ trong CSDL}}
+  \speak{TODO: Ràng buộc đặt hết trong CSDL. Ràng buộc đơn giản dùng PK, FK, CHECK, UNIQUE có điều kiện. Ràng buộc nhiều bảng dùng trigger, báo lỗi bằng mã riêng DK001 đến DK009 để ứng dụng Java dịch ra tiếng Việt.}
+  \tabcaption{Ràng buộc tiêu biểu và cơ chế (docs/spec.md, mục 5)}
+  \scriptsize
+  \begin{tabularx}{\linewidth}{@{}L{2.3cm}YL{4.2cm}@{}}
+    \toprule
+    \thead{Chủ đề} & \thead{Quy tắc} & \thead{Cơ chế} \\
+    \midrule
+    Tiên quyết & 2 loại (tiên quyết, song hành), không tạo vòng & CHECK, trigger \code{WITH RECURSIVE} (BR03, BR18) \\
+    Tín chỉ & $12 \le$ tổng $\le 24$ mỗi kỳ; dưới min chỉ cảnh báo & Trigger (BR19) -- DK003 \\
+    Trùng lịch & Cùng thứ, giao tiết, giao tuần (SV, GV, phòng) & Trigger + \code{fn\_giao\_nhau} -- DK005, DK008 \\
+    Sĩ số, chỗ cuối & Lớp đầy từ chối; 2 SV giành chỗ cuối chỉ 1 thành công & Trigger + \code{SELECT ... FOR UPDATE} -- DK006 \\
+    Đợt đăng ký & Chỉ thao tác trong thời gian đợt & Trigger so với \code{fn\_now()} -- DK001 \\
+    Chốt danh sách & Hủy lớp thiếu sĩ số; sau chốt không sửa & \code{CALL sp\_chot\_danh\_sach}, trigger -- DK009 \\
+    Phân quyền & \code{dkhp\_app} không có DELETE; GV chỉ nhập điểm & \code{CREATE ROLE}, \code{GRANT}/\code{REVOKE} \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+%% ============================================================================= 3
+\decksection{Truy vấn}{Một số truy vấn tiêu biểu}
+
+%% ----------------------------------------------------------------------------- 5. (2:40-3:05)
+\begin{frame}[fragile]{\T{View thống kê nhu cầu đăng ký}}
+  \speak{TODO: PĐT dùng view này để quyết định mở lớp. Hai CTE gom nhóm riêng rồi mới LEFT JOIN, nên không bị nhân sai số đếm và vẫn giữ học phần chưa mở lớp như IT4500.}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+\begin{lstlisting}
+CREATE OR REPLACE VIEW v_thong_ke_nhu_cau_hp AS
+WITH nhu_cau AS (
+  SELECT ma_hoc_ky, ma_hp, COUNT(*) AS so_sv_dang_ky
+  FROM dang_ky_hoc_phan
+  WHERE trang_thai = 'DA_DANG_KY'
+  GROUP BY ma_hoc_ky, ma_hp
+), lop_mo AS (
+  SELECT ma_hoc_ky, ma_hp, COUNT(*) AS so_lop_da_mo,
+         SUM(si_so_toi_da) AS tong_chi_tieu
+  FROM lop WHERE trang_thai = 'MO'
+  GROUP BY ma_hoc_ky, ma_hp
+)
+SELECT nc.ma_hoc_ky, nc.ma_hp, hp.ten_hp, nc.so_sv_dang_ky,
+       COALESCE(lm.so_lop_da_mo, 0)  AS so_lop_da_mo,
+       COALESCE(lm.tong_chi_tieu, 0) AS tong_chi_tieu
+FROM nhu_cau nc
+JOIN hoc_phan hp ON hp.ma_hp = nc.ma_hp
+LEFT JOIN lop_mo lm ON lm.ma_hoc_ky = nc.ma_hoc_ky
+                   AND lm.ma_hp     = nc.ma_hp;
+\end{lstlisting}
+      \codecaption{Rút gọn từ sql/04\_views\_procedures.sql}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \figorbox{q-view-nhu-cau.png}{4.6cm}{ảnh kết quả \code{SELECT * FROM v\_thong\_ke\_nhu\_cau\_hp WHERE ma\_hoc\_ky = '20261'}}
+      \figcaption{Kết quả kỳ 20261}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ----------------------------------------------------------------------------- 6. (3:05-3:35)
+\begin{frame}[fragile]{\T{Trigger đăng ký lớp và chỗ cuối cùng}}
+  \speak{TODO: Trigger trước khi thêm đăng ký lớp khóa dòng lớp bằng FOR UPDATE. Sinh viên thứ hai phải chờ giao dịch đầu kết thúc, rồi mới đếm chỗ trống, nên chỉ một người lấy được chỗ cuối. Các lỗi khác như ngoài đợt, trùng lịch, lớp hủy cũng được kiểm tra ở đây.}
+  \begin{columns}[T]
+    \begin{column}{0.55\textwidth}
+\begin{lstlisting}
+-- Khóa dòng lớp đến hết giao dịch (BR25)
+SELECT ma_hp, ma_hoc_ky, trang_thai, si_so_toi_da
+INTO v_ma_hp, v_ma_hoc_ky, v_tt_lop, v_si_so_toi_da
+FROM lop WHERE ma_lop = NEW.ma_lop
+FOR UPDATE;
+-- ... kiểm tra đợt (DK001), lớp hủy (DK007),
+--     chưa ĐKHP (DK004), trùng lịch (DK005) ...
+IF fn_so_cho_con(NEW.ma_lop) <= 0 THEN
+  RAISE EXCEPTION 'Lớp % đã đầy (% chỗ)',
+        NEW.ma_lop, v_si_so_toi_da
+  USING ERRCODE = 'DK006';
+END IF;
+\end{lstlisting}
+      \codecaption{Rút gọn từ fn\_trg\_dang\_ky\_lop (sql/03\_triggers.sql)}
+    \end{column}
+    \begin{column}{0.42\textwidth}
+      \figorbox{q-cho-cuoi.png}{4.2cm}{ảnh 2 terminal: SV005 lấy chỗ cuối lớp 20261-IT3170-01, SV006 nhận DK006}
+      \figcaption{Minh chứng tranh chấp chỗ cuối}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ============================================================================= 4
+\decksection{Demo}{Ứng dụng Java JDBC}
+
+%% ----------------------------------------------------------------------------- 7. (3:35-6:00, gồm demo trực tiếp)
+\begin{frame}{\T{Ứng dụng Terminal và kịch bản demo}}
+  \speak{TODO: Ứng dụng Java kết nối bằng tài khoản dkhp\_app, mọi giá trị nhập đi qua PreparedStatement. Lỗi từ trigger được ErrorMapper dịch theo SQLState. Bây giờ em demo trực tiếp.}
+  \begin{columns}[T]
+    \begin{column}{0.52\textwidth}
+      \tabcaption{Kịch bản demo (java/README.md)}
+      \scriptsize
+      \begin{tabularx}{\linewidth}{@{}cL{2.5cm}Y@{}}
+        \toprule
+        \thead{\#} & \thead{Nhập} & \thead{Kết quả} \\
+        \midrule
+        1 & Mục 1: \code{20261}, \code{IT3170} & Lớp còn 1 chỗ \\
+        2 & Mục 4: \code{SV005}, \code{20261-IT3170-01} & Lấy chỗ cuối \\
+        3 & Mục 4: \code{SV006}, \code{20261-IT3170-01} & DK006, lớp đã đầy \\
+        4 & Mục 5: \code{SV005}, \code{20261} & TKB có lớp vừa ĐK \\
+        5 & Mục 2: \code{SV008} & Bảng điểm, GPA \\
+        6 & Mục 3: \code{20261}, \code{4} & IT4500 chưa mở lớp \\
+        7 & Mục 1: \code{x' OR '1'='1} & 0 lớp, chặn SQL injection \\
+        \bottomrule
+      \end{tabularx}
+    \end{column}
+    \begin{column}{0.45\textwidth}
+      \figorbox{java-menu.png}{4.4cm}{ảnh Terminal: menu và một kết quả của ứng dụng Java}
+      \figcaption{\code{App.java} chạy trên Terminal}
+    \end{column}
+  \end{columns}
+\end{frame}
+
+%% ============================================================================= 5
+\decksection{Tổng kết}{Tổng kết}
+
+%% ----------------------------------------------------------------------------- 8.
+\begin{frame}{\T{Kết quả đạt được}}
+  \speak{TODO: Tóm tắt những gì nhóm đã làm và hướng phát triển.}
+  \small
+  \begin{itemize}
+    \item CSDL \hl{14 bảng 3NF}, PK, FK, CHECK, UNIQUE có điều kiện, DEFAULT. % TODO: kiểm lại số liệu
+    \item Ràng buộc nghiệp vụ đặt trong CSDL: \hl{TODO} hàm, \hl{TODO} trigger, \hl{TODO} view, \hl{TODO} procedure, 2 role.
+    \item Bộ kiểm thử \code{07\_test\_rules.sql} chạy sạch; \code{reset.sql} dựng lại CSDL dưới 1 phút.
+    \item Ứng dụng Java JDBC: 5 chức năng, dịch mã lỗi DK001--DK009.
+    \item Mỗi thành viên 20 câu SQL (10 CB + 10 NC đủ 10 kỹ thuật).
+  \end{itemize}
+  \vskip 4pt
+  \textbf{Hướng phát triển:} TODO (ví dụ: danh sách chờ, giao diện web, tự động xếp lịch).
+\end{frame}
+
+\deckthanks[TODO: Em xin cảm ơn thầy cô đã lắng nghe.]{Cảm ơn thầy cô!}{Hỏi \& đáp}
+
+%% ============================================================================= dự phòng (không tính vào 6 phút)
+\deckbackup
+
+\begin{frame}{\T{Bảng mã lỗi nghiệp vụ}}
+  \tabcaption{Mã lỗi trigger trả về (docs/spec.md, mục 6)}
+  \scriptsize
+  \begin{tabularx}{0.8\linewidth}{@{}L{1.6cm}Y@{}}
+    \toprule
+    \thead{Mã} & \thead{Ý nghĩa} \\
+    \midrule
+    DK001 & Ngoài thời gian đợt \\
+    DK002 & Chưa đạt tiên quyết (kèm môn thiếu) \\
+    DK003 & Vượt tín chỉ tối đa \\
+    DK004 & Chưa đăng ký học phần, chờ đợt điều chỉnh \\
+    DK005 & Trùng lịch \\
+    DK006 & Lớp đã đầy \\
+    DK007 & Lớp đã bị hủy \\
+    DK008 & Trùng phòng, trùng giảng viên hoặc vượt sức chứa \\
+    DK009 & Đã chốt danh sách \\
+    \bottomrule
+  \end{tabularx}
+\end{frame}
+
+\end{document}

@@ -1,0 +1,52 @@
+%% =============================================================================
+%% Phần 2. Danh sách người dùng và chức năng.
+%% Nguồn: docs/spec.md (mục 2, 7), sql/05_roles.sql, java/README.md.
+%% Gợi ý độ dài: 1–2 trang.
+%% =============================================================================
+\section{Người dùng và chức năng}\label{sec:nguoi-dung}
+
+\subsection{Các vai trò}
+\begin{table}[H]
+  \centering\small
+  \caption{Vai trò người dùng}\label{tab:vai-tro}
+  \begin{tabularx}{\linewidth}{@{}L{2.6cm}YL{3.2cm}@{}}
+    \toprule
+    \textbf{Vai trò} & \textbf{Làm được} & \textbf{Giới hạn} \\
+    \midrule
+    Sinh viên & Đăng ký/hủy học phần; đăng ký/hủy/đổi lớp; xem thời khóa biểu, lịch sử, điểm, GPA & Chỉ dữ liệu của mình \\
+    Phòng đào tạo & Quản lý học phần, tiên quyết, học kỳ, đợt, lớp, lịch; thống kê nhu cầu; chốt danh sách; đặt ngày hệ thống & Toàn quyền danh mục \\
+    Giảng viên & Xem lớp được phân công và danh sách sinh viên; nhập/sửa điểm & Chỉ lớp của mình \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Chức năng chi tiết}
+\todo{liệt kê chức năng theo từng vai trò, ghi đối tượng CSDL thực hiện (bảng, view, procedure, trigger). Ví dụ một dòng:}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Chức năng và đối tượng CSDL thực hiện}\label{tab:chuc-nang}
+  \begin{tabularx}{\linewidth}{@{}L{2.4cm}YL{5.2cm}@{}}
+    \toprule
+    \textbf{Vai trò} & \textbf{Chức năng} & \textbf{Đối tượng CSDL} \\
+    \midrule
+    Sinh viên & Đăng ký lớp & \code{INSERT dang\_ky\_lop}, trigger \code{trg\_dang\_ky\_lop\_them} \\
+    Sinh viên & Đổi lớp & \code{CALL sp\_doi\_lop(...)} \\
+    Sinh viên & Xem thời khóa biểu & view \code{v\_tkb\_sinh\_vien} \\
+    PĐT & Thống kê nhu cầu, mở lớp & view \code{v\_thong\_ke\_nhu\_cau\_hp} \\
+    PĐT & Chốt danh sách & \code{CALL sp\_chot\_danh\_sach(...)} \\
+    Giảng viên & Nhập điểm & \code{INSERT ket\_qua}, role \code{role\_giang\_vien} \\
+    \todo{...} & & \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Phân quyền trong CSDL}
+\begin{itemize}
+  \item \code{dkhp\_app}: tài khoản đăng nhập của ứng dụng Java; được \code{SELECT}, \code{INSERT},
+        \code{UPDATE}, không có \code{DELETE} (hủy là đổi trạng thái, BR28).
+  \item \code{role\_giang\_vien}: chỉ đọc bảng tra cứu, được \code{INSERT} và \code{UPDATE (diem, ngay\_nhap)} trên \code{ket\_qua} (BR35).
+\end{itemize}
+
+\subsection{Ứng dụng Java JDBC}
+\todo{2–3 câu về ứng dụng Terminal: kết nối bằng \code{dkhp\_app}, \code{PreparedStatement}, \code{ErrorMapper}; 5 chức năng; chèn 1 ảnh chụp.}

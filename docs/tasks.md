@@ -72,7 +72,7 @@ Mục tiêu: Hoàn thành và **nộp đủ 6 hạng mục trước 23h59 ngày 
 | 2 | CTE `WITH` (A) | Tính GPA và xếp hạng SV theo ngành | Thống kê tỉ lệ lấp đầy lớp theo học kỳ |
 | 3 | View (A) | `v_thong_ke_nhu_cau_hp` + `SELECT` | `v_tkb_sinh_vien` + `SELECT` |
 | 4 | Index (A) | Index trên `dang_ky_hoc_phan` (≥ 1.000 dòng) + `EXPLAIN` | Index trên `ket_qua`/`dang_ky_lop` (≥ 1.000 dòng) + `EXPLAIN` |
-| 5 | Function (B) | `fn_tong_tin_chi(p_ma_sv, p_ma_hk)` | `fn_so_cho_con(p_ma_lop)` hoặc `fn_diem_tb_sv(p_ma_sv)` |
+| 5 | Function (B) | `fn_dem_sv_dkhp(p_ma_hp, p_ma_hk)` | `fn_so_cho_con(p_ma_lop)` hoặc `fn_diem_tb_sv(p_ma_sv)` |
 | 6 | Procedure `CALL` (B) | `sp_huy_dkhp(p_ma_sv, p_ma_hp, p_ma_hk)` | `sp_doi_lop(p_ma_sv, p_ma_lop_cu, p_ma_lop_moi)` |
 | 7 | Trigger + minh chứng (B) | Trigger kiểm tra vượt tín chỉ tối đa khi ĐKHP | Trigger kiểm tra lớp đầy / lớp hủy / trùng lịch khi ĐK lớp |
 | 8 | Transaction + minh chứng hủy (B) | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) chốt/cập nhật ĐKHP | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) đăng ký/đổi lớp khóa `FOR UPDATE` |

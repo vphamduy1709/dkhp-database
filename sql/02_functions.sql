@@ -325,3 +325,34 @@ $$;
 
 COMMENT ON FUNCTION fn_xung_dot_xep_lich(VARCHAR) IS
     'Xung đột xếp lịch của một lớp: trùng phòng, trùng giảng viên, vượt sức chứa (BR14, BR15, BR16, DK008).';
+
+-- =============================================================================
+-- T18 (Duy Vũ): HÀM THỐNG KÊ ĐĂNG KÝ HỌC PHẦN
+-- =============================================================================
+
+-- fn_dem_sv_dkhp(): đếm số sinh viên đang có đăng ký học phần hiệu lực (DA_DANG_KY)
+-- cho học phần p_ma_hp trong học kỳ p_ma_hk (BR20, BR28).
+CREATE OR REPLACE FUNCTION fn_dem_sv_dkhp(
+    p_ma_hp VARCHAR,
+    p_ma_hk VARCHAR
+)
+RETURNS INTEGER
+LANGUAGE plpgsql
+STABLE
+AS $$
+DECLARE
+    v_so_sv INTEGER;
+BEGIN
+    SELECT COUNT(*)
+    INTO v_so_sv
+    FROM dang_ky_hoc_phan
+    WHERE ma_hp      = p_ma_hp
+      AND ma_hoc_ky  = p_ma_hk
+      AND trang_thai = 'DA_DANG_KY';
+
+    RETURN v_so_sv;
+END;
+$$;
+
+COMMENT ON FUNCTION fn_dem_sv_dkhp(VARCHAR, VARCHAR) IS
+    'Đếm số sinh viên đang đăng ký học phần hiệu lực (DA_DANG_KY) theo học phần và học kỳ (Duy Vũ).';

@@ -1168,3 +1168,29 @@ BEGIN
 END $$;
 
 \echo '==> T16: đạt 17/17 ca'
+
+-- =============================================================================
+-- T18 (Duy Vũ): kiểm thử fn_dem_sv_dkhp(p_ma_hp, p_ma_hk)
+-- =============================================================================
+\echo '==> T18: fn_dem_sv_dkhp'
+
+DO $$
+BEGIN
+    -- Kỳ 20261: IT4500 có 4 SV đăng ký hiệu lực (SV001, SV004, SV005, SV008)
+    ASSERT fn_dem_sv_dkhp('IT4500', '20261') = 4,
+        format('T18-01 IT4500 kỳ 20261: mong đợi 4, nhận %s', fn_dem_sv_dkhp('IT4500', '20261'));
+
+    -- Kỳ 20261: MI1141 có SV002 đã DA_HUY (bỏ qua), còn 3 SV hiệu lực (SV004, SV007, SV010)
+    ASSERT fn_dem_sv_dkhp('MI1141', '20261') = 3,
+        format('T18-02 MI1141 kỳ 20261 (bỏ DA_HUY): mong đợi 3, nhận %s', fn_dem_sv_dkhp('MI1141', '20261'));
+
+    -- Kỳ 20251: IT1110 có 8 SV demo + 500 SV bulk (SV1501..SV2000) = 508 SV
+    ASSERT fn_dem_sv_dkhp('IT1110', '20251') = 508,
+        format('T18-03 IT1110 kỳ 20251: mong đợi 508, nhận %s', fn_dem_sv_dkhp('IT1110', '20251'));
+
+    -- Kỳ 20261: không có SV nào đăng ký IT1110 -> trả về 0
+    ASSERT fn_dem_sv_dkhp('IT1110', '20261') = 0,
+        format('T18-04 IT1110 kỳ 20261 (không có SV): mong đợi 0, nhận %s', fn_dem_sv_dkhp('IT1110', '20261'));
+END $$;
+
+\echo '==> T18 (fn_dem_sv_dkhp): đạt 4/4 ca'

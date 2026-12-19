@@ -64,18 +64,33 @@ Mục tiêu: Hoàn thành và **nộp đủ 6 hạng mục trước 23h59 ngày 
 | T24 | F18 | Lập **Phiếu tổng hợp Project (1 trang)**, rà Checklist Mục 6 & **Nộp hồ sơ trước 23h59 19/12** | Cả hai | 18–19/12 | 2 | Not Started | Phiếu 1 trang khớp chính xác số trang PDF, số bảng (14), số dòng bảng chính (≥ 1.000), bảng tick 10 kỹ thuật NC; nộp đủ 6 sản phẩm đúng hạn |
 | T25 | F18 | **Chuẩn bị môi trường bảo vệ & Luyện thi trực tiếp (12p + 6p)** | Cả hai | 20/12 | 3 | Not Started | Cả 2 máy có PostgreSQL ≥ 14, CSDL rỗng `kiemtra`, `pg_dump`/`psql` trên `PATH`, tài khoản `postgres`; luyện bấm giờ 12p biến đổi 4 câu không nhìn code (dự đoán câu CB) + tập trình bày 6p |
 
+## Phân công 10 câu CB không trùng (≥ 6 `SELECT`, ≤ 4 `INSERT`/`UPDATE`/`DELETE`)
+
+| STT | Loại lệnh | Duy Vũ | Minh Quang |
+| --- | --- | --- | --- |
+| 1 | `SELECT` + `WHERE` | SV thuộc ngành `CNTT` (`sinh_vien`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 2 | `SELECT` + `WHERE` | Học phần có `so_tin_chi >= 3` (`hoc_phan`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 3 | `SELECT` + `JOIN` | SV sinh từ năm `2006` kèm tên ngành (`sinh_vien` + `nganh`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 4 | `SELECT` + `GROUP BY` | Đếm số SV theo từng ngành (`sinh_vien`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 5 | `SELECT` + `GROUP BY` + `HAVING` | SV có từ 5 lượt điểm trở lên (`ket_qua`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 6 | `SELECT` + `GROUP BY` (`AVG`/`MAX`) | Điểm TB và điểm cao nhất của từng SV (`ket_qua`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 7 | `INSERT` | Thêm học phần kiểm thử `TEST-CB` (`hoc_phan`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 8 | `UPDATE` | Đổi tên học phần `TEST-CB` (`hoc_phan`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 9 | `UPDATE` | Đổi số tín chỉ học phần `TEST-CB` (`hoc_phan`) | *(Minh Quang chọn khác Duy Vũ)* |
+| 10 | `DELETE` | Xóa học phần kiểm thử `TEST-CB` (`hoc_phan`) | *(Minh Quang chọn khác Duy Vũ)* |
+
 ## Phân công 10 kỹ thuật NC không trùng (bắt buộc đủ 10/10 để không bị 0đ Tiêu chí 4)
 
 | STT | Kỹ thuật (Nhóm bốc) | Duy Vũ | Minh Quang |
 | --- | --- | --- | --- |
-| 1 | Truy vấn lồng (A) | SV có điểm TB cao hơn TB ngành | Học phần chưa mở lớp dù có SV đăng ký |
-| 2 | CTE `WITH` (A) | Tính GPA và xếp hạng SV theo ngành | Thống kê tỉ lệ lấp đầy lớp theo học kỳ |
-| 3 | View (A) | `v_thong_ke_nhu_cau_hp` + `SELECT` | `v_tkb_sinh_vien` + `SELECT` |
-| 4 | Index (A) | Index trên `dang_ky_hoc_phan` (≥ 1.000 dòng) + `EXPLAIN` | Index trên `ket_qua`/`dang_ky_lop` (≥ 1.000 dòng) + `EXPLAIN` |
+| 1 | Truy vấn lồng (A) | SV có điểm TB cao hơn TB toàn trường | Học phần chưa mở lớp dù có SV đăng ký |
+| 2 | CTE `WITH` (A) | Tính điểm TB theo SV và lọc SV đạt ≥ 8.0 | Thống kê tỉ lệ lấp đầy lớp theo học kỳ |
+| 3 | View (A) | `v_lop_dang_mo` + `SELECT` | `v_tkb_sinh_vien` + `SELECT` |
+| 4 | Index (A) | `idx_dkhp_sv_hk` trên `dang_ky_hoc_phan` (≥ 1.000 dòng) + `EXPLAIN` | Index trên `ket_qua`/`dang_ky_lop` (≥ 1.000 dòng) + `EXPLAIN` |
 | 5 | Function (B) | `fn_dem_sv_dkhp(p_ma_hp, p_ma_hk)` | `fn_so_cho_con(p_ma_lop)` hoặc `fn_diem_tb_sv(p_ma_sv)` |
 | 6 | Procedure `CALL` (B) | `sp_huy_dkhp(p_ma_sv, p_ma_hp, p_ma_hk)` | `sp_doi_lop(p_ma_sv, p_ma_lop_cu, p_ma_lop_moi)` |
-| 7 | Trigger + minh chứng (B) | Trigger kiểm tra vượt tín chỉ tối đa khi ĐKHP | Trigger kiểm tra lớp đầy / lớp hủy / trùng lịch khi ĐK lớp |
-| 8 | Transaction + minh chứng hủy (B) | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) chốt/cập nhật ĐKHP | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) đăng ký/đổi lớp khóa `FOR UPDATE` |
+| 7 | Trigger + minh chứng (B) | Trigger chặn phòng có sức chứa > 300 (`trg_phong_gioi_han_suc_chua`) | Trigger kiểm tra lớp đầy / lớp hủy / trùng lịch khi ĐK lớp |
+| 8 | Transaction + minh chứng hủy (B) | Giao dịch SQL thuần (`BEGIN`/`COMMIT`/`ROLLBACK` + khối `DO` `RAISE EXCEPTION`) thêm/cập nhật `hoc_phan` | Giao dịch SQL thuần (`BEGIN/COMMIT/ROLLBACK` + khối `DO` `RAISE EXCEPTION`) đăng ký/đổi lớp khóa `FOR UPDATE` |
 | 9 | Role/Permission (B) | Tạo `role_giang_vien`, `GRANT`/`REVOKE` trên `ket_qua`, `lop` | Tạo `dkhp_app`, `GRANT` SELECT/INSERT/UPDATE, `REVOKE` DELETE |
 | 10 | Backup/Restore (B) | `pg_dump -t nganh` → khôi phục & kiểm tra `COUNT(*)` | `pg_dump -t phong` → khôi phục & kiểm tra `COUNT(*)` |
 

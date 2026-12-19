@@ -1,0 +1,41 @@
+%% =============================================================================
+%% Phần 4. Bảng phân công công việc của từng thành viên.
+%% Nguồn: docs/tasks.md (T01–T25). Cập nhật cột "Trạng thái" và tỉ lệ đóng góp trước khi nộp.
+%% Gợi ý độ dài: 1 trang.
+%% =============================================================================
+\section{Phân công công việc}\label{sec:phan-cong}
+
+\begin{longtable}{@{}L{1.1cm}L{8.4cm}L{2.6cm}L{2.2cm}@{}}
+  \caption{Phân công công việc (theo \code{docs/tasks.md})}\label{tab:phan-cong}\\
+  \toprule
+  \textbf{ID} & \textbf{Công việc} & \textbf{Người thực hiện} & \textbf{Trạng thái} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{ID} & \textbf{Công việc} & \textbf{Người thực hiện} & \textbf{Trạng thái} \\
+  \midrule
+  \endhead
+  T01 & Tạo repo, cấu trúc thư mục & Minh Quang & Xong \\
+  T02 & Cài PostgreSQL, JDK, driver & Cả hai & Xong \\
+  T03 & Chốt ngưỡng điểm đạt (4,0) và giới hạn tín chỉ (12--24) & Cả hai & Xong \\
+  T04 & ERD và lược đồ quan hệ 14 bảng, kiểm 3NF & Cả hai & Xong \\
+  T05--T06 & \code{01\_schema.sql}: 14 bảng, PK, FK, CHECK, UNIQUE có điều kiện & Duy Vũ & Xong \\
+  T07 & \code{06\_seed.sql} (10 SV demo) và \code{reset.sql} & Duy Vũ & Xong \\
+  T08--T09 & Hàm dùng chung: \code{fn\_now}, \code{fn\_tong\_tin\_chi}, \code{fn\_mon\_thieu\_tien\_quyet}, \code{fn\_giao\_nhau}, \code{fn\_lop\_trung\_lich\_sv} & Minh Quang & Xong \\
+  T10 & Trigger chống vòng tiên quyết (\code{WITH RECURSIVE}) & Duy Vũ & Xong \\
+  T11 & Trigger đăng ký học phần: đợt, tiên quyết, tín chỉ & Duy Vũ & Xong \\
+  T12 & Trigger xếp lịch: trùng phòng, trùng giảng viên, sức chứa & Minh Quang & Xong \\
+  T13 & Trigger đăng ký lớp và nhập điểm & Minh Quang & Xong \\
+  T14 & View thống kê nhu cầu, \code{sp\_huy\_dkhp}, \code{sp\_chot\_danh\_sach}, dữ liệu $\ge$ 1.000 dòng & Duy Vũ & Xong \\
+  T15 & View TKB, lớp còn chỗ, \code{sp\_doi\_lop}, chặn sửa sau chốt & Minh Quang & Xong \\
+  T16 & Phân quyền \code{dkhp\_app}, \code{role\_giang\_vien}; bộ kiểm thử & Cả hai & Xong \\
+  T17 & Ứng dụng Java JDBC trên Terminal & Minh Quang & Xong \\
+  T18, T20 & 20 câu SQL, ảnh kết quả và video -- Duy Vũ & Duy Vũ & \todo{} \\
+  T19, T21 & 20 câu SQL, ảnh, video -- Minh Quang; video Java & Minh Quang & \todo{} \\
+  T22 & Báo cáo PDF & Duy Vũ & \todo{} \\
+  T23 & Slide bảo vệ & Minh Quang & \todo{} \\
+  T24 & Phiếu tổng hợp, rà soát, nộp hồ sơ & Cả hai & \todo{} \\
+  \bottomrule
+\end{longtable}
+
+\todo{nếu cần: tỉ lệ đóng góp của từng thành viên (ví dụ 50\% -- 50\%).}

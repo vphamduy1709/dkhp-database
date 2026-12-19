@@ -1,0 +1,83 @@
+%% =============================================================================
+%% Phiếu tổng hợp thông tin Project (1 trang/nhóm) -- Hướng dẫn đánh giá, mục 2.3.
+%% Ghi kèm số trang tương ứng trong báo cáo: số bảng; số dòng bảng chính; các ràng buộc
+%% đã dùng; với từng thành viên: số câu CB, số câu SELECT và bảng đánh dấu 10 kỹ thuật NC
+%% (kèm số thứ tự câu). Thông tin không khớp báo cáo sẽ bị chấm theo thực tế.
+%%
+%% Số trang lấy TỰ ĐỘNG từ main.aux (gói xr), nên phải build main.tex TRƯỚC
+%% (latexmkrc đã làm đúng thứ tự). Số câu lấy từ generated/<ten>_phieu.tex.
+%% =============================================================================
+\documentclass[11pt]{article}
+\usepackage{report}
+\usepackage{xr}
+\externaldocument{main}
+\newgeometry{top=1.6cm, bottom=1.6cm, left=2cm, right=2cm}
+\pagestyle{empty}
+\setstretch{1.05}
+
+%% Giá trị mặc định khi chưa sinh file của thành viên
+\makeatletter
+\@for\phieu@ten:=duyvu,minhquang\do{%
+  \expandafter\providecommand\csname phieuSoCB\phieu@ten\endcsname{\todo{}}%
+  \expandafter\providecommand\csname phieuSoSELECT\phieu@ten\endcsname{\todo{}}%
+  \@for\phieu@k:=A,B,C,D,E,F,G,H,I,J\do{%
+    \expandafter\providecommand\csname phieuKT\phieu@ten\phieu@k\endcsname{\todo{}}}}
+\makeatother
+\InputIfFileExists{generated/duy_vu_phieu.tex}{}{}
+\InputIfFileExists{generated/minh_quang_phieu.tex}{}{}
+\newcommand{\kt}[2]{\csname phieuKT#1#2\endcsname}
+\newcommand{\tr}[1]{tr.~\pageref{#1}}
+
+\begin{document}
+\begin{center}
+  {\large\bfseries PHIẾU TỔNG HỢP THÔNG TIN PROJECT\par}
+  \vspace{2pt}
+  IT3290E -- Hệ thống đăng ký học phần tín chỉ\par
+  Nhóm: Phạm Duy Vũ (202417222), Dương Minh Quang (202417187) \quad Mã lớp: \todo{}\par
+\end{center}
+
+\small
+\textbf{1. Cơ sở dữ liệu}\par
+\begin{tabularx}{\linewidth}{@{}L{5.2cm}YL{2cm}@{}}
+  \toprule
+  \textbf{Mục} & \textbf{Giá trị} & \textbf{Trang BC} \\
+  \midrule
+  Số bảng & 14 bảng (3NF) & \tr{tab:bang} \\
+  Số dòng bảng chính & \todo{sinh\_vien, dang\_ky\_hoc\_phan, dang\_ky\_lop, ket\_qua} & \tr{tab:so-dong} \\
+  Ràng buộc đã dùng & PK, FK, CHECK, UNIQUE (kể cả UNIQUE có điều kiện), DEFAULT, NOT NULL, trigger & \tr{tab:rang-buoc-loai} \\
+  Ràng buộc nghiệp vụ đặc thù & Tiên quyết, giới hạn tín chỉ, trùng lịch, sĩ số và chỗ cuối, đợt đăng ký, chốt danh sách & \tr{tab:rang-buoc-nv} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{8pt}
+\textbf{2. Câu lệnh cá nhân}\par
+\begin{tabularx}{\linewidth}{@{}YC{4.2cm}C{4.2cm}@{}}
+  \toprule
+  & \textbf{Phạm Duy Vũ} & \textbf{Dương Minh Quang} \\
+  \midrule
+  Số câu CB & \csname phieuSoCBduyvu\endcsname & \csname phieuSoCBminhquang\endcsname \\
+  Số câu SELECT (trong CB) & \csname phieuSoSELECTduyvu\endcsname & \csname phieuSoSELECTminhquang\endcsname \\
+  \midrule
+  \multicolumn{3}{@{}l}{\textbf{10 kỹ thuật NC} (số thứ tự câu, trang trong báo cáo)} \\
+  \midrule
+  1. Truy vấn lồng (A) & \kt{duyvu}{A} & \kt{minhquang}{A} \\
+  2. CTE -- WITH (A) & \kt{duyvu}{B} & \kt{minhquang}{B} \\
+  3. View (A) & \kt{duyvu}{C} & \kt{minhquang}{C} \\
+  4. Index (A) & \kt{duyvu}{D} & \kt{minhquang}{D} \\
+  5. Function (B) & \kt{duyvu}{E} & \kt{minhquang}{E} \\
+  6. Procedure (B) & \kt{duyvu}{F} & \kt{minhquang}{F} \\
+  7. Trigger (B) & \kt{duyvu}{G} & \kt{minhquang}{G} \\
+  8. Transaction (B) & \kt{duyvu}{H} & \kt{minhquang}{H} \\
+  9. Role/Permission (B) & \kt{duyvu}{I} & \kt{minhquang}{I} \\
+  10. Backup/Restore (B) & \kt{duyvu}{J} & \kt{minhquang}{J} \\
+  \bottomrule
+\end{tabularx}
+
+\vspace{8pt}
+\textbf{3. Sản phẩm nộp kèm}\par
+\begin{itemize}[leftmargin=1.4em, itemsep=0pt]
+  \item Báo cáo PDF (\todo{số} trang), slide, file SQL (\code{sql/reset.sql} và \code{sql/01}--\code{06}).
+  \item Mã nguồn Java (\code{java/}) và video chương trình Java trên Terminal.
+  \item Video chạy 20 câu: Phạm Duy Vũ (\todo{tên file}), Dương Minh Quang (\todo{tên file}).
+\end{itemize}
+\end{document}

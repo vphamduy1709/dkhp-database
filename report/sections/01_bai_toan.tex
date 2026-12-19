@@ -1,0 +1,60 @@
+%% =============================================================================
+%% Phần 1. Mô tả bài toán và nghiệp vụ thực tế: quy trình, ví dụ tình huống, biểu mẫu.
+%% Nguồn: docs/system_description.md, docs/spec.md (mục 1, 3), docs/business_rules.md.
+%% Gợi ý độ dài: 2–3 trang.
+%% =============================================================================
+\section{Mô tả bài toán và nghiệp vụ}\label{sec:bai-toan}
+
+\subsection{Bối cảnh và mục tiêu}
+\todo{2–3 câu: vì sao trường cần hệ thống đăng ký học phần tín chỉ; khó khăn khi đăng ký thủ công (quá tải lớp, trùng lịch, thiếu tiên quyết).}
+
+Hệ thống mô phỏng đăng ký học phần theo hai pha: sinh viên đăng ký học phần trước, phòng đào
+tạo (PĐT) dựa vào số đăng ký để mở lớp, sau đó sinh viên đăng ký lớp. Các ràng buộc nghiệp vụ
+được đặt trong CSDL PostgreSQL; ứng dụng Java chỉ gọi SQL qua JDBC và dịch lỗi.
+
+Ngoài phạm vi: giao diện web/GUI, danh sách chờ, tự động xếp lịch, đăng nhập bằng mật khẩu, học phí.
+
+\subsection{Quy trình nghiệp vụ mỗi học kỳ}
+\begin{enumerate}
+  \item PĐT tạo học kỳ, ba đợt đăng ký (học phần, lớp chính thức, điều chỉnh) và giới hạn tín chỉ (12--24).
+  \item \textbf{Đợt học phần:} sinh viên đăng ký mọi học phần trong danh mục, chưa cần lớp đã mở.
+  \item PĐT thống kê số đăng ký theo học phần, mở lớp, phân giảng viên, xếp lịch và phòng.
+  \item \textbf{Đợt lớp chính thức:} sinh viên đã đăng ký học phần chọn lớp của học phần đó.
+  \item \textbf{Đợt điều chỉnh:} sinh viên đăng ký, hủy, đổi lớp; hệ thống kiểm tra lại tiên quyết và tín chỉ.
+  \item PĐT chốt danh sách: lớp dưới sĩ số tối thiểu bị hủy; đăng ký học phần không có lớp hết hiệu lực.
+  \item Giảng viên nhập điểm; điểm cao nhất của mỗi học phần dùng để xét tiên quyết kỳ sau.
+\end{enumerate}
+
+\begin{figure}[H]
+  \figorbox[width=0.95\linewidth]{quy-trinh.png}{4cm}{sơ đồ quy trình (có thể dùng lại hình ở slide 2 hoặc vẽ bằng draw.io)}
+  \caption{Quy trình đăng ký học phần trong một học kỳ}\label{fig:quy-trinh}
+\end{figure}
+
+\subsection{Ví dụ tình huống}
+Các tình huống dưới đây có sẵn trong dữ liệu mẫu (\code{sql/06\_seed.sql}, kỳ 20261) và được
+dùng khi demo. \todo{kiểm lại từng tình huống với dữ liệu, thêm kết quả mong đợi nếu cần.}
+
+\begin{table}[H]
+  \centering\small
+  \caption{Ví dụ tình huống nghiệp vụ}\label{tab:tinh-huong}
+  \begin{tabularx}{\linewidth}{@{}L{2.6cm}YL{2.4cm}@{}}
+    \toprule
+    \textbf{Tình huống} & \textbf{Mô tả} & \textbf{Kết quả} \\
+    \midrule
+    Giành chỗ cuối & Lớp \code{20261-IT3170-01} tối đa 3 SV, đã có 2; SV005 và SV006 cùng đăng ký & Một người thành công, người kia DK006 \\
+    Thiếu tiên quyết & SV003 trượt IT1110 (3,5) kỳ 20251, chưa học lại & DK002, kèm môn thiếu \\
+    Học lại đạt & SV002 trượt IT1110 (3,0) rồi học lại đạt (7,5): xét theo điểm cao nhất & Đủ tiên quyết \\
+    Vượt tín chỉ & SV004 đã đăng ký 22/24 tín chỉ, thêm học phần 3 tín chỉ & DK003 \\
+    Trùng lịch & Lớp \code{20261-IT3100-01} (T3, tiết 2--4) trùng \code{20261-IT3090-01} (T3, tiết 1--3) & DK005 \\
+    Lớp thiếu sĩ số & \code{20261-IT4015-01} cần tối thiểu 5 SV, chỉ có 1 & Bị hủy khi chốt (\code{LOP\_BI\_HUY}) \\
+    \bottomrule
+  \end{tabularx}
+\end{table}
+
+\subsection{Biểu mẫu}
+\todo{mô tả 1–2 biểu mẫu thực tế, ví dụ phiếu đăng ký học phần, thời khóa biểu sinh viên, danh sách lớp; chèn ảnh nếu có.}
+
+\begin{figure}[H]
+  \figorbox[width=0.8\linewidth]{bieu-mau.png}{4cm}{ảnh biểu mẫu (ví dụ thời khóa biểu từ view \code{v\_tkb\_sinh\_vien})}
+  \caption{Biểu mẫu \todo{tên biểu mẫu}}\label{fig:bieu-mau}
+\end{figure}

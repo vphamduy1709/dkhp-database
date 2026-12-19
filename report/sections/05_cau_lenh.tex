@@ -1,0 +1,21 @@
+%% =============================================================================
+%% Phần 5. Danh sách 20 câu lệnh của từng sinh viên (mục 2.2 của Hướng dẫn đánh giá).
+%% Mỗi câu ghi: số thứ tự (1–20), loại (CB/NC, câu NC ghi tên kỹ thuật), mô tả yêu cầu,
+%% câu lệnh, ảnh chụp kết quả. Câu lệnh SINH TỰ ĐỘNG từ sql/queries/<ten>.sql bằng
+%% gen_cau_lenh.py để khớp 100% với file SQL và video. Ảnh: results/<ten>/cauNN.png.
+%% =============================================================================
+\section{Danh sách câu lệnh của từng sinh viên}\label{sec:cau-lenh}
+
+Mỗi sinh viên thực hiện 20 câu: câu 1--10 là câu cơ bản (CB, ít nhất 6 câu \code{SELECT}),
+câu 11--20 là câu nâng cao (NC), mỗi câu một kỹ thuật, đủ 10 kỹ thuật. Câu lệnh chạy trên CSDL
+dựng bằng \code{sql/reset.sql}.
+
+\InputIfFileExists{generated/duy_vu.tex}{}{%
+  \subsection{Câu lệnh của Phạm Duy Vũ}
+  \todo{chạy \code{python3 gen\_cau\_lenh.py duy\_vu "Phạm Duy Vũ"} trong thư mục \code{report/}.}}
+
+\clearpage
+\InputIfFileExists{generated/minh_quang.tex}{}{%
+  \subsection{Câu lệnh của Dương Minh Quang}
+  \todo{tạo \code{sql/queries/minh\_quang.sql} theo cùng định dạng với \code{duy\_vu.sql}, rồi chạy
+  \code{python3 gen\_cau\_lenh.py minh\_quang "Dương Minh Quang"} trong thư mục \code{report/}.}}

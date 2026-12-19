@@ -1,0 +1,28 @@
+%% lstvi.sty -- cho listings in đúng chữ tiếng Việt có dấu (comment, chuỗi trong SQL).
+%% Với XeLaTeX/LuaLaTeX, listings chỉ xử lý ký tự có mã <= 255. Các chữ như "ớ", "ị", "ầ"
+%% (mã > 255) bị in ngay, nhảy lên trước các chữ cái đang chờ ("lớp" thành "ớlp").
+%% Gói này thêm các chữ đó vào bảng ký tự mở rộng của listings (\lst@DefEC) như chữ cái.
+%% Dùng chung cho slide và báo cáo; nạp sau listings.
+\NeedsTeXFormat{LaTeX2e}
+\ProvidesPackage{lstvi}[2026/12/19 Vietnamese letters for listings]
+\RequirePackage{listings}
+\lstset{extendedchars=true}
+\let\lstvi@DefEC\lst@DefEC
+\def\lst@DefEC{%
+  \lstvi@DefEC
+  \lst@CCECUse \lst@ProcessLetter
+    ĂăĐđĨĩŨũƠơƯưẠạẢảẤấẦầẨẩẪẫẬậẮắẰằ%
+    ẲẳẴẵẶặẸẹẺẻẼẽẾếỀềỂểỄễỆệỈỉỊịỌọỎỏ%
+    ỐốỒồỔổỖỗỘộỚớỜờỞởỠỡỢợỤụỦủỨứỪừỬử%
+    ỮữỰựỲỳỴỵỶỷỸỹ%
+    \^^@}% kết thúc danh sách: mã ký tự 0 (viết \^^@ để không cần đổi catcode)
+
+%% \lstvisetmono[<Scale>]: chọn font monospace có ĐỦ dấu tiếng Việt cho code.
+%% Menlo và DejaVu Sans Mono thiếu các chữ hai dấu (ầ, ế, ể, ỗ...), nên ưu tiên:
+%% Noto Sans Mono -> Courier New (có sẵn trên macOS/Windows) -> Liberation Mono -> FreeMono.
+\newcommand{\lstvisetmono}[1][0.9]{%
+  \IfFontExistsTF{Noto Sans Mono}{\setmonofont{Noto Sans Mono}[Scale=#1]}{%
+  \IfFontExistsTF{Courier New}{\setmonofont{Courier New}[Scale=#1]}{%
+  \IfFontExistsTF{Liberation Mono}{\setmonofont{Liberation Mono}[Scale=#1]}{%
+  \IfFontExistsTF{FreeMono}{\setmonofont{FreeMono}[Scale=#1]}{}}}}}
+\endinput

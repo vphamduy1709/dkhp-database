@@ -1,0 +1,3 @@
+# Biên dịch bằng LuaLaTeX và cho TeX tìm theme HUST trong thư mục _theme/
+$pdf_mode = 4;
+$ENV{'TEXINPUTS'} = './_theme//:' . ($ENV{'TEXINPUTS'} // '');

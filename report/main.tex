@@ -1,0 +1,56 @@
+%% =============================================================================
+%% Báo cáo đồ án Cơ sở dữ liệu (IT3290E): Hệ thống đăng ký học phần tín chỉ.
+%% Yêu cầu (Hướng dẫn đánh giá cuối kỳ, mục 2.1a): 10–20 trang, đủ 5 phần:
+%%   1. Mô tả bài toán và nghiệp vụ thực tế (quy trình, ví dụ tình huống, biểu mẫu)
+%%   2. Danh sách người dùng và chức năng
+%%   3. Thiết kế CSDL (ERD, danh sách bảng, quan hệ, PK, FK, ràng buộc)
+%%   4. Bảng phân công công việc của từng thành viên
+%%   5. Danh sách 20 câu lệnh của từng sinh viên, ghi rõ tên người thực hiện
+%%
+%% Build (từ thư mục report/):
+%%   python3 gen_cau_lenh.py duy_vu "Phạm Duy Vũ"
+%%   python3 gen_cau_lenh.py minh_quang "Dương Minh Quang"
+%%   latexmk            (latexmkrc build main.tex rồi phieu_tong_hop.tex bằng LuaLaTeX)
+%% Trước khi nộp: tìm "TODO" và \todo, không được còn ô giữ chỗ nào.
+%% =============================================================================
+\documentclass[12pt]{article}
+\usepackage{report}
+
+\newcommand{\tendetai}{Hệ thống đăng ký học phần tín chỉ}
+
+\begin{document}
+
+%% ----------------------------------------------------------------------------- trang bìa
+\begin{titlepage}
+  \centering
+  {\large\bfseries ĐẠI HỌC BÁCH KHOA HÀ NỘI\par}
+  {\large\bfseries TRƯỜNG CÔNG NGHỆ THÔNG TIN VÀ TRUYỀN THÔNG\par} % TODO: kiểm lại tên đơn vị
+  \vspace{1.5cm}
+  \includegraphics[height=3.2cm]{hust-shield.png}\par
+  \vspace{1.5cm}
+  {\Large\bfseries BÁO CÁO BÀI TẬP LỚN\par}
+  \vspace{0.3cm}
+  {\large Môn: Cơ sở dữ liệu (IT3290E)\par}
+  \vspace{1cm}
+  {\LARGE\bfseries\color{hustnavy} \MakeUppercase{\tendetai}\par}
+  \vspace{2cm}
+  \begin{tabular}{@{}ll@{}}
+    Giảng viên hướng dẫn: & \todo{tên giảng viên} \\
+    Mã lớp: & \todo{mã lớp} \\[6pt]
+    Nhóm sinh viên thực hiện: & Phạm Duy Vũ -- 202417222 \\
+                              & Dương Minh Quang -- 202417187 \\
+  \end{tabular}
+  \vfill
+  {\large Hà Nội, tháng 12 năm 2026\par}
+\end{titlepage}
+
+\tableofcontents
+\clearpage
+
+\input{sections/01_bai_toan}
+\input{sections/02_nguoi_dung}
+\input{sections/03_thiet_ke_csdl}
+\input{sections/04_phan_cong}
+\input{sections/05_cau_lenh}
+
+\end{document}

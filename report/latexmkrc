@@ -1,0 +1,4 @@
+# Biên dịch bằng LuaLaTeX (giống slide). Build main.tex trước để phieu_tong_hop.tex
+# lấy được số trang của báo cáo (gói xr đọc main.aux).
+$pdf_mode = 4;
+@default_files = ('main.tex', 'phieu_tong_hop.tex');

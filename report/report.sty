@@ -67,7 +67,6 @@
 \RequirePackage{float}
 \setlength{\intextsep}{6pt}
 \setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
-\RequirePackage{needspace}  % không tách tiêu đề câu khỏi câu lệnh
 \RequirePackage{pdflscape}  % trang ngang cho ERD
 \RequirePackage{multicol}  % phần 5 in 2 cột để báo cáo không quá 20 trang
 \RequirePackage{tikz}
@@ -128,10 +127,11 @@
 \newlength{\ketquaheight}
 \setlength{\ketquaheight}{5.7cm}
 \newenvironment{caulenh}[4]{%
-  \par\needspace{7\baselineskip}\vskip 5pt
+  \par\vskip 5pt
   \begingroup\small\setstretch{1.0}%
-  \lstset{basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, aboveskip=4pt, belowskip=1pt}\raggedright%
+  \lstset{basicstyle=\ttfamily\fontsize{7.2}{8.4}\selectfont, aboveskip=4pt, belowskip=1pt}\raggedright%
   \par{\color{hustnavy}\hrule height 0.6pt}\nobreak\vskip 3pt
+  \interlinepenalty=10000  % không tách tiêu đề, yêu cầu sang cột khác
   \noindent\textbf{Câu #1}\quad\colorbox{hustnavy!12}{\textbf{#2}}\quad\textit{#3}\label{#4}\par\nopagebreak}
   {\par\endgroup}
 \newcommand{\mota}[1]{\noindent\textbf{Yêu cầu:} #1\par\nopagebreak}

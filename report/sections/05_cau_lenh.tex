@@ -5,7 +5,7 @@
 %% gen_cau_lenh.py để khớp 100% với file SQL và video. Ảnh: results/<ten>/cauNN.png.
 %% =============================================================================
 \clearpage
-%% Lề hẹp và 2 cột chỉ cho phần 5, để 40 câu lệnh gọn trong ít trang
+%% Lề hẹp và 2 cột chỉ cho phần 5, để đủ 40 câu kèm ảnh kết quả mà báo cáo không quá 20 trang
 \newgeometry{top=2cm, bottom=1.6cm, left=1.5cm, right=1.5cm, headheight=15pt}
 \setlength{\headwidth}{\textwidth}
 \section{Danh sách câu lệnh của từng sinh viên}\label{sec:cau-lenh}
@@ -15,10 +15,6 @@ câu 11--20 là câu nâng cao (NC), mỗi câu một kỹ thuật, đủ 10 k�
 dựng bằng \code{sql/reset.sql}.
 
 \setlength{\columnsep}{0.5cm}
-%% Báo cáo chỉ liệt kê câu lệnh, không in kết quả. Muốn in lại ảnh kết quả thì xóa 3 dòng dưới.
-\renewcommand{\ketquanhan}{}
-\renewcommand{\anhketqua}[1]{}
-\renewcommand{\ketquathieu}[2]{}
 \begin{multicols}{2}
 \raggedcolumns
 \InputIfFileExists{generated/duy_vu.tex}{}{%

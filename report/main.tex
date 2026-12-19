@@ -35,8 +35,8 @@
   {\LARGE\bfseries\color{hustnavy} \MakeUppercase{\tendetai}\par}
   \vspace{2cm}
   \begin{tabular}{@{}ll@{}}
-    Giảng viên hướng dẫn: & \todo{tên giảng viên} \\
-    Mã lớp: & \todo{mã lớp} \\[6pt]
+    Giảng viên hướng dẫn: & \tengiangvien \\
+    Mã lớp: & \malop \\[6pt]
     Nhóm sinh viên thực hiện: & Phạm Duy Vũ -- 202417222 \\
                               & Dương Minh Quang -- 202417187 \\
   \end{tabular}
@@ -44,13 +44,14 @@
   {\large Hà Nội, tháng 12 năm 2026\par}
 \end{titlepage}
 
-\tableofcontents
-\clearpage
+\setcounter{tocdepth}{1}  % chỉ liệt kê 5 phần để mục lục gọn
+{\makeatletter\renewcommand{\addvspace}[1]{}\makeatother\tableofcontents}
 
 \input{sections/01_bai_toan}
 \input{sections/02_nguoi_dung}
 \input{sections/03_thiet_ke_csdl}
 \input{sections/04_phan_cong}
 \input{sections/05_cau_lenh}
+\label{trang:cuoi}
 
 \end{document}

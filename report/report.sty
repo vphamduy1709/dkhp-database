@@ -10,7 +10,7 @@
 \fi
 
 %% ---------------------------------------------------------------- trang và font
-\RequirePackage[a4paper, top=2.5cm, bottom=2.5cm, left=3cm, right=2cm, headheight=15pt]{geometry}
+\RequirePackage[a4paper, top=2.2cm, bottom=1.9cm, left=2.5cm, right=2cm, headheight=15pt]{geometry}
 \RequirePackage{fontspec}
 \RequirePackage{polyglossia}
 \setdefaultlanguage{vietnamese}
@@ -19,8 +19,8 @@
   \setmainfont{texgyretermes}[Extension=.otf, UprightFont=*-regular, BoldFont=*-bold,
     ItalicFont=*-italic, BoldItalicFont=*-bolditalic]}
 \RequirePackage{setspace}
-\setstretch{1.2}
-\setlength{\parskip}{4pt}
+\setstretch{1.08}
+\setlength{\parskip}{3pt}
 \setlength{\parindent}{0pt}
 
 %% ---------------------------------------------------------------- màu
@@ -57,19 +57,25 @@
 \RequirePackage{array}
 \RequirePackage{multirow}
 \RequirePackage{enumitem}
-\setlist{itemsep=2pt, topsep=3pt}
+\setlist{itemsep=0pt, topsep=2pt, parsep=1pt}
 \newcolumntype{L}[1]{>{\raggedright\arraybackslash}p{#1}}
 \newcolumntype{Y}{>{\raggedright\arraybackslash}X}
 \newcolumntype{C}[1]{>{\centering\arraybackslash}p{#1}}
-\renewcommand{\arraystretch}{1.2}
+\renewcommand{\arraystretch}{1.05}
 \RequirePackage{caption}
-\captionsetup{font=small, labelfont={bf,color=hustnavy}, labelsep=period}
+\captionsetup{font=small, skip=4pt, labelfont={bf,color=hustnavy}, labelsep=period}
 \RequirePackage{float}
+\setlength{\intextsep}{6pt}
+\setlength{\LTpre}{4pt}\setlength{\LTpost}{4pt}
+\RequirePackage{needspace}  % không tách tiêu đề câu khỏi câu lệnh
+\RequirePackage{pdflscape}  % trang ngang cho ERD
+\RequirePackage{multicol}  % phần 5 in 2 cột để báo cáo không quá 20 trang
 \RequirePackage{tikz}
 \RequirePackage[hidelinks]{hyperref}
 
 %% ---------------------------------------------------------------- văn bản
-\newcommand{\code}[1]{\texttt{#1}}
+%% \code: cho phép xuống dòng sau dấu gạch dưới để tên dài không tràn ô bảng
+\DeclareRobustCommand{\code}[1]{{\ttfamily\def\_{\textunderscore\allowbreak}#1}}
 %% \todo{...}: nhắc việc còn thiếu, in đỏ. Không được còn \todo nào trong bản nộp.
 \newcommand{\todo}[1]{\leavevmode{\color{hustred}\textbf{[TODO: #1]}}}  % \leavevmode: màu ở đầu ô bảng không đẩy chữ xuống dòng
 %% \placeholder[<rộng>]{<cao>}{<mô tả>}: ô nét đứt giữ chỗ cho hình chưa có.
@@ -86,6 +92,11 @@
   \IfFileExists{figures/#2}%
     {{\centering\includegraphics[#1]{#2}\par}}%
     {\placeholder{#3}{TODO: #4\\(lưu thành \code{\detokenize{report/figures/#2}})}}}
+
+%% ---------------------------------------------------------------- thông tin nhóm
+%% Sửa ở đây MỘT lần, bìa báo cáo và phiếu tổng hợp cùng đổi theo.
+\newcommand{\tengiangvien}{Đỗ Bá Lâm}
+\newcommand{\malop}{171195}
 
 %% ---------------------------------------------------------------- code SQL
 \RequirePackage{listings}
@@ -115,12 +126,12 @@
 %% Mục 5 chiếm nhiều trang nhất (40 câu). Báo cáo bị giới hạn 10–20 trang nên câu lệnh
 %% in nhỏ, giãn dòng 1.0, mỗi ảnh kết quả cao tối đa \ketquaheight. Chỉnh 2 thông số này nếu thừa/thiếu trang.
 \newlength{\ketquaheight}
-\setlength{\ketquaheight}{7.5cm}
+\setlength{\ketquaheight}{5.7cm}
 \newenvironment{caulenh}[4]{%
-  \par\smallskip\noindent
+  \par\needspace{7\baselineskip}\vskip 5pt
   \begingroup\small\setstretch{1.0}%
-  \lstset{basicstyle=\ttfamily\scriptsize, aboveskip=2pt, belowskip=2pt}%
-  {\color{hustnavy}\rule{\linewidth}{0.6pt}}\par\nopagebreak
+  \lstset{basicstyle=\ttfamily\fontsize{8}{9.4}\selectfont, aboveskip=4pt, belowskip=1pt}\raggedright%
+  \par{\color{hustnavy}\hrule height 0.6pt}\nobreak\vskip 3pt
   \noindent\textbf{Câu #1}\quad\colorbox{hustnavy!12}{\textbf{#2}}\quad\textit{#3}\label{#4}\par\nopagebreak}
   {\par\endgroup}
 \newcommand{\mota}[1]{\noindent\textbf{Yêu cầu:} #1\par\nopagebreak}
@@ -128,7 +139,7 @@
 %% \ketquathieu{<NN>}{<mã câu>}: ô nét đứt nhắc việc khi câu chưa có ảnh.
 \newcommand{\ketquanhan}{\noindent\textbf{Kết quả:}\par\nopagebreak}
 \newcommand{\anhketqua}[1]{%
-  {\centering\includegraphics[width=0.85\linewidth, height=\ketquaheight, keepaspectratio]{#1}\par\vskip 2pt}}
+  {\centering\includegraphics[width=\linewidth, height=\ketquaheight, keepaspectratio]{#1}\par\vskip 2pt}}
 \newcommand{\ketquathieu}[2]{%
   \placeholder[0.85\linewidth]{2cm}{TODO: ảnh kết quả câu #1 (lưu \code{\detokenize{report/results/<ten>/#2 ....png}})}}
 

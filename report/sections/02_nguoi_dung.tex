@@ -5,6 +5,8 @@
 %% =============================================================================
 \section{Người dùng và chức năng}\label{sec:nguoi-dung}
 
+Hệ thống có ba vai trò: sinh viên, phòng đào tạo (PĐT) và giảng viên.
+
 \subsection{Các vai trò}
 \begin{table}[H]
   \centering\small
@@ -21,22 +23,33 @@
 \end{table}
 
 \subsection{Chức năng chi tiết}
-\todo{liệt kê chức năng theo từng vai trò, ghi đối tượng CSDL thực hiện (bảng, view, procedure, trigger). Ví dụ một dòng:}
+Bảng~\ref{tab:chuc-nang} liệt kê chức năng theo vai trò và đối tượng CSDL thực hiện chức năng đó.
 
 \begin{table}[H]
   \centering\small
   \caption{Chức năng và đối tượng CSDL thực hiện}\label{tab:chuc-nang}
-  \begin{tabularx}{\linewidth}{@{}L{2.4cm}YL{5.2cm}@{}}
+  \begin{tabularx}{\linewidth}{@{}L{1.8cm}L{5.2cm}Y@{}}
     \toprule
     \textbf{Vai trò} & \textbf{Chức năng} & \textbf{Đối tượng CSDL} \\
     \midrule
+    Sinh viên & Đăng ký học phần & \code{INSERT dang\_ky\_hoc\_phan}, trigger \code{trg\_dang\_ky\_hoc\_phan\_kiem\_tra} \\
+    Sinh viên & Hủy đăng ký học phần & \code{CALL sp\_huy\_dkhp(...)} \\
+    Sinh viên & Tra cứu lớp còn chỗ & view \code{v\_lop\_con\_cho}, hàm \code{fn\_so\_cho\_con} \\
     Sinh viên & Đăng ký lớp & \code{INSERT dang\_ky\_lop}, trigger \code{trg\_dang\_ky\_lop\_them} \\
+    Sinh viên & Hủy lớp & \code{UPDATE dang\_ky\_lop}, trigger \code{trg\_dang\_ky\_lop\_sua} \\
     Sinh viên & Đổi lớp & \code{CALL sp\_doi\_lop(...)} \\
     Sinh viên & Xem thời khóa biểu & view \code{v\_tkb\_sinh\_vien} \\
-    PĐT & Thống kê nhu cầu, mở lớp & view \code{v\_thong\_ke\_nhu\_cau\_hp} \\
+    Sinh viên & Xem bảng điểm, GPA & \code{SELECT} từ \code{ket\_qua}, \code{lop}, \code{hoc\_phan} \\
+    \midrule
+    PĐT & Quản lý học phần và tiên quyết & bảng \code{hoc\_phan}, \code{tien\_quyet}, trigger \code{trg\_tien\_quyet\_chong\_vong} \\
+    PĐT & Quản lý học kỳ, đợt, ngày hệ thống & bảng \code{hoc\_ky}, \code{dot\_dang\_ky}, \code{cau\_hinh} \\
+    PĐT & Thống kê nhu cầu & view \code{v\_thong\_ke\_nhu\_cau\_hp} \\
+    PĐT & Mở lớp, phân giảng viên, xếp lịch & bảng \code{lop}, \code{lich\_hoc}, trigger \code{trg\_lop\_xep\_lich}, \code{trg\_lich\_hoc\_xep\_lich} \\
     PĐT & Chốt danh sách & \code{CALL sp\_chot\_danh\_sach(...)} \\
-    Giảng viên & Nhập điểm & \code{INSERT ket\_qua}, role \code{role\_giang\_vien} \\
-    \todo{...} & & \\
+    \midrule
+    Giảng viên & Xem lớp và danh sách sinh viên & \code{SELECT} trên \code{lop}, \code{dang\_ky\_lop}, \code{sinh\_vien} \\
+    Giảng viên & Nhập điểm & \code{INSERT ket\_qua}, trigger \code{trg\_ket\_qua\_kiem\_tra} \\
+    Giảng viên & Sửa điểm & \code{UPDATE ket\_qua} (cột \code{diem}, \code{ngay\_nhap}) \\
     \bottomrule
   \end{tabularx}
 \end{table}
@@ -45,8 +58,19 @@
 \begin{itemize}
   \item \code{dkhp\_app}: tài khoản đăng nhập của ứng dụng Java; được \code{SELECT}, \code{INSERT},
         \code{UPDATE}, không có \code{DELETE} (hủy là đổi trạng thái, BR28).
-  \item \code{role\_giang\_vien}: chỉ đọc bảng tra cứu, được \code{INSERT} và \code{UPDATE (diem, ngay\_nhap)} trên \code{ket\_qua} (BR35).
+  \item \code{role\_giang\_vien}: chỉ đọc bảng tra cứu, được \code{INSERT} và \code{UPDATE} hai cột \code{diem}, \code{ngay\_nhap} trên \code{ket\_qua} (BR35).
 \end{itemize}
+Hệ thống không có chức năng đăng nhập riêng cho từng người, nên quyền trong CSDL được cấp theo vai trò
+(mức bảng và cột). Giới hạn ``chỉ dữ liệu của mình'' ở bảng~\ref{tab:vai-tro} là quy định nghiệp vụ;
+ứng dụng lọc dữ liệu theo mã sinh viên được nhập.
 
 \subsection{Ứng dụng Java JDBC}
-\todo{2–3 câu về ứng dụng Terminal: kết nối bằng \code{dkhp\_app}, \code{PreparedStatement}, \code{ErrorMapper}; 5 chức năng; chèn 1 ảnh chụp.}
+Ứng dụng chạy trên Terminal, kết nối PostgreSQL bằng tài khoản \code{dkhp\_app}. Mọi giá trị người dùng
+nhập được truyền qua \code{PreparedStatement} nên tránh được SQL injection; lỗi từ trigger được
+\code{ErrorMapper} dịch sang tiếng Việt theo \code{SQLState} (DK001--DK009). Năm chức năng gồm: tra cứu lớp mở
+và số chỗ còn lại, xem bảng điểm và GPA, thống kê nhu cầu học phần, đăng ký lớp, xem thời khóa biểu.
+
+\begin{figure}[H]
+  \figorbox[width=0.75\linewidth]{java-menu.png}{4cm}{ảnh Terminal của ứng dụng Java}
+  \caption{Ứng dụng Java: SV005 lấy chỗ cuối của lớp, SV006 nhận lỗi DK006}\label{fig:java}
+\end{figure}

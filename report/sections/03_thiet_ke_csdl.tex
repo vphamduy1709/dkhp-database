@@ -7,17 +7,36 @@
 \section{Thiết kế cơ sở dữ liệu}\label{sec:csdl}
 
 \subsection{Sơ đồ thực thể -- liên kết (ERD)}
+ERD mức khái niệm (ký hiệu Chen) ở hình~\ref{fig:erd}, trang sau. Một số điểm chính:
+\begin{itemize}
+  \item \textbf{Thực thể yếu:} \code{dot\_dang\_ky} phụ thuộc \code{hoc\_ky}, phân biệt bằng \code{loai};
+        \code{lich\_hoc} phụ thuộc \code{lop}, phân biệt bằng (\code{thu}, \code{tiet\_bd}, \code{tuan\_bd}).
+        Khi chuyển sang bảng, khóa chính gồm khóa của thực thể chủ và khóa bộ phận.
+  \item \textbf{Quan hệ 3 ngôi} \code{dang\_ky\_hoc\_phan} nối sinh viên, học phần và học kỳ, vì ở đợt học phần
+        sinh viên chưa chọn lớp.
+  \item \textbf{Quan hệ đệ quy} \code{tien\_quyet} nối học phần với học phần, thuộc tính \code{loai} cho biết
+        tiên quyết hay song hành.
+  \item \textbf{Thuộc tính dẫn xuất} \code{gpa} và \code{si\_so\_hien\_tai} không lưu mà tính khi cần.
+        Bảng \code{cau\_hinh} chỉ chứa tham số hệ thống nên không có trong ERD.
+\end{itemize}
+
+%% ERD đặt riêng một trang ngang để chữ đủ lớn; trim cắt dòng tiêu đề trong ảnh (trùng chú thích).
+\begin{landscape}
+\thispagestyle{empty}
 \begin{figure}[H]
-  \figorbox[width=\linewidth]{erd.png}{8cm}{ảnh ERD xuất từ \code{docs/erd.drawio}}
+  \centering
+  %% ảnh cao 17,4 cm nhưng chỉ chiếm 15,5 cm: phần dư lấn lên lề trên
+  \vbox to 15.5cm{\vss\hbox to \linewidth{\hss\figorbox[height=17.4cm, trim=0 0 0 50, clip]{erd.drawio.png}{8cm}{ảnh ERD xuất từ \code{docs/erd.drawio}}\hss}}
   \caption{ERD mức khái niệm của hệ thống}\label{fig:erd}
 \end{figure}
-\todo{giải thích ngắn các thực thể yếu (\code{dot\_dang\_ky}, \code{lich\_hoc}) và quan hệ 3 ngôi \code{dang\_ky\_hoc\_phan}.}
+\end{landscape}
 
 \subsection{Danh sách bảng}\label{sec:danh-sach-bang}
 CSDL gồm \textbf{14 bảng} chuẩn hóa 3NF. Không lưu thuộc tính dẫn xuất (GPA của sinh viên,
 sĩ số hiện tại của lớp); hủy đăng ký là đổi trạng thái, không xóa bản ghi.
 
-\begin{longtable}{@{}L{3.3cm}L{4.6cm}L{6.4cm}@{}}
+\begingroup\small
+\begin{longtable}{@{}L{3.4cm}L{4.9cm}L{7.2cm}@{}}
   \caption{Danh sách 14 bảng, khóa chính và khóa ngoại}\label{tab:bang}\\
   \toprule
   \textbf{Bảng} & \textbf{Khóa chính} & \textbf{Khóa ngoại} \\
@@ -43,10 +62,50 @@ sĩ số hiện tại của lớp); hủy đăng ký là đổi trạng thái, k
   \code{cau\_hinh} & \code{khoa} & -- \\
   \bottomrule
 \end{longtable}
+\endgroup
 Mọi khóa ngoại khai báo \code{ON UPDATE CASCADE ON DELETE RESTRICT}.
 
 \subsection{Chi tiết các bảng chính}
-\todo{với mỗi bảng chính (\code{sinh\_vien}, \code{lop}, \code{dang\_ky\_hoc\_phan}, \code{dang\_ky\_lop}, \code{ket\_qua}...): bảng cột -- kiểu -- ràng buộc. Lấy từ \code{docs/schema.md}, chỉ giữ cột quan trọng để báo cáo không quá 20 trang.}
+Bảng~\ref{tab:cot} mô tả các cột của 5 bảng chính. Mọi cột trong bảng đều \code{NOT NULL}.
+
+\begingroup\small
+\begin{longtable}{@{}L{3.3cm}L{4.1cm}L{2.7cm}L{5cm}@{}}
+  \caption{Cấu trúc các bảng chính}\label{tab:cot}\\
+  \toprule
+  \textbf{Bảng} & \textbf{Cột} & \textbf{Kiểu} & \textbf{Ràng buộc} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Bảng} & \textbf{Cột} & \textbf{Kiểu} & \textbf{Ràng buộc} \\
+  \midrule
+  \endhead
+    \code{sinh\_vien} & \code{ma\_sv} & VARCHAR(20) & PK \\
+     & \code{ho\_ten} & VARCHAR(100) & NOT NULL, không rỗng \\
+     & \code{ngay\_sinh} & DATE & CHECK từ 01/01/1950 \\
+     & \code{email} & VARCHAR(150) & UNIQUE, CHECK có dạng email \\
+     & \code{ma\_nganh} & VARCHAR(20) & FK $\to$ \code{nganh} \\
+    \midrule
+    \code{lop} & \code{ma\_lop} & VARCHAR(20) & PK \\
+     & \code{ma\_hp}, \code{ma\_hoc\_ky}, \code{ma\_gv} & VARCHAR(20) & FK $\to$ \code{hoc\_phan}, \code{hoc\_ky}, \code{giang\_vien} \\
+     & \code{si\_so\_toi\_thieu}, \code{si\_so\_toi\_da} & INTEGER & CHECK $0 <$ tối thiểu $\le$ tối đa \\
+     & \code{trang\_thai} & VARCHAR(20) & DEFAULT \code{MO}; CHECK \code{MO}, \code{DA\_HUY} \\
+    \midrule
+    \code{dang\_ky\_hoc\_phan} & \code{id} & BIGSERIAL & PK \\
+     & \code{ma\_sv}, \code{ma\_hp}, \code{ma\_hoc\_ky} & VARCHAR(20) & FK; UNIQUE bộ ba khi trạng thái \code{DA\_DANG\_KY} \\
+     & \code{thoi\_diem} & TIMESTAMP & DEFAULT \code{fn\_now()} \\
+     & \code{trang\_thai} & VARCHAR(20) & DEFAULT \code{DA\_DANG\_KY}; CHECK thêm \code{DA\_HUY}, \code{HET\_HIEU\_LUC} \\
+    \midrule
+    \code{dang\_ky\_lop} & \code{id} & BIGSERIAL & PK \\
+     & \code{ma\_sv}, \code{ma\_lop} & VARCHAR(20) & FK; UNIQUE cặp khi trạng thái \code{DA\_DANG\_KY} \\
+     & \code{thoi\_diem} & TIMESTAMP & DEFAULT \code{fn\_now()} \\
+     & \code{trang\_thai} & VARCHAR(20) & DEFAULT \code{DA\_DANG\_KY}; CHECK thêm \code{DA\_HUY}, \code{LOP\_BI\_HUY} \\
+    \midrule
+    \code{ket\_qua} & \code{ma\_sv}, \code{ma\_lop} & VARCHAR(20) & PK ghép; FK $\to$ \code{sinh\_vien}, \code{lop} \\
+     & \code{diem} & NUMERIC(4,2) & CHECK từ 0 đến 10 \\
+     & \code{ngay\_nhap} & TIMESTAMP & DEFAULT \code{fn\_now()} \\
+  \bottomrule
+\end{longtable}
+\endgroup
 
 \subsection{Ràng buộc toàn vẹn}
 \begin{table}[H]
@@ -57,10 +116,10 @@ Mọi khóa ngoại khai báo \code{ON UPDATE CASCADE ON DELETE RESTRICT}.
     \textbf{Loại} & \textbf{Ví dụ trong CSDL} \\
     \midrule
     PRIMARY KEY & 14/14 bảng, gồm khóa ghép ở \code{tien\_quyet}, \code{dot\_dang\_ky}, \code{lich\_hoc}, \code{ket\_qua} \\
-    FOREIGN KEY & \todo{số} khóa ngoại (bảng~\ref{tab:bang}) \\
+    FOREIGN KEY & 16 khóa ngoại trên 8 bảng (bảng~\ref{tab:bang}) \\
     CHECK & \code{so\_tin\_chi > 0}, \code{diem} trong [0, 10], \code{tiet\_bd <= tiet\_kt}, \code{loai IN ('TIEN\_QUYET', 'SONG\_HANH')} \\
     UNIQUE & \code{email} của sinh viên, giảng viên; UNIQUE có điều kiện \code{uq\_dkhp\_hieu\_luc}, \code{uq\_dkl\_hieu\_luc} (\code{WHERE trang\_thai = 'DA\_DANG\_KY'}) \\
-    DEFAULT & \code{tc\_min = 12}, \code{tc\_max = 24}, \code{trang\_thai = 'DA\_DANG\_KY'}, \code{thoi\_diem = CURRENT\_TIMESTAMP} \\
+    DEFAULT & \code{tc\_min = 12}, \code{tc\_max = 24}, \code{trang\_thai = 'DA\_DANG\_KY'}, \code{thoi\_diem = fn\_now()} \\
     NOT NULL & Mọi cột nghiệp vụ \\
     Trigger & Ràng buộc nhiều bảng: tiên quyết, tín chỉ, trùng lịch, sĩ số, đợt đăng ký, chốt danh sách \\
     \bottomrule
@@ -87,10 +146,56 @@ Mọi khóa ngoại khai báo \code{ON UPDATE CASCADE ON DELETE RESTRICT}.
 \end{table}
 
 \subsection{Hàm, trigger, view và procedure}
-\todo{bảng tóm tắt: tên -- loại -- mục đích -- BR. Lấy từ \code{sql/02\_functions.sql} đến \code{sql/04\_views\_procedures.sql}. Có thể in 1 trigger tiêu biểu (\code{fn\_trg\_dang\_ky\_lop}) dạng rút gọn.}
+CSDL có 9 hàm dùng chung, 10 trigger (gọi 8 hàm trigger), 3 view và 3 procedure (bảng~\ref{tab:doi-tuong}).
+Các hàm được viết một lần và dùng lại trong trigger, view và ứng dụng Java.
+
+\begingroup\small
+\begin{longtable}{@{}L{1.6cm}L{5.3cm}L{5.8cm}L{2.4cm}@{}}
+  \caption{Hàm, trigger, view và procedure}\label{tab:doi-tuong}\\
+  \toprule
+  \textbf{Loại} & \textbf{Tên} & \textbf{Mục đích} & \textbf{Quy tắc} \\
+  \midrule
+  \endfirsthead
+  \toprule
+  \textbf{Loại} & \textbf{Tên} & \textbf{Mục đích} & \textbf{Quy tắc} \\
+  \midrule
+  \endhead
+    Hàm & \code{fn\_now} & Ngày giờ hệ thống giả lập, đọc từ \code{cau\_hinh} & BR09 \\
+     & \code{fn\_diem\_dat} & Ngưỡng điểm đạt (4,0) & BR34 \\
+     & \code{fn\_tong\_tin\_chi} & Tổng tín chỉ của sinh viên trong kỳ & BR19, BR26 \\
+     & \code{fn\_mon\_thieu\_tien\_quyet} & Các học phần điều kiện sinh viên chưa đạt & BR18 \\
+     & \code{fn\_giao\_nhau} & Kiểm tra hai buổi học giao nhau & BR15, BR16, BR23 \\
+     & \code{fn\_lop\_trung\_lich\_sv} & Các buổi học bị trùng khi đăng ký lớp & BR23 \\
+     & \code{fn\_so\_cho\_con} & Số chỗ còn lại của lớp & BR24 \\
+     & \code{fn\_xung\_dot\_xep\_lich} & Trùng phòng, trùng giảng viên, vượt sức chứa & BR14--BR16 \\
+     & \code{fn\_dem\_sv\_dkhp} & Đếm sinh viên đăng ký một học phần & BR20 \\
+    \midrule
+    Trigger & \code{trg\_tien\_quyet\_chong\_vong} & Chặn vòng tiên quyết (\code{WITH RECURSIVE}) & BR03 \\
+     & \code{trg\_dang\_ky\_hoc\_phan\_kiem\_tra} & Kiểm tra đợt, tiên quyết, tín chỉ tối đa & BR09, BR18, BR19 \\
+     & \code{trg\_lich\_hoc\_xep\_lich}, \code{trg\_lop\_xep\_lich} & Kiểm tra xung đột khi xếp lịch hoặc sửa lớp & BR14--BR16 \\
+     & \code{trg\_phong\_suc\_chua} & Không giảm sức chứa dưới sĩ số tối đa của lớp & BR14 \\
+     & \code{trg\_dang\_ky\_lop\_them}, \code{trg\_dang\_ky\_lop\_sua} & Kiểm tra đầy đủ khi đăng ký, hủy lớp; khóa chỗ cuối bằng \code{FOR UPDATE} & BR21--BR27 \\
+     & \code{trg\_ket\_qua\_kiem\_tra} & Chỉ nhập điểm cho sinh viên đang học lớp & BR33 \\
+     & \code{trg\_dang\_ky\_hoc\_phan\_da\_chot}, \code{trg\_dang\_ky\_lop\_da\_chot} & Chặn sửa đăng ký sau khi chốt & BR32 \\
+    \midrule
+    View & \code{v\_thong\_ke\_nhu\_cau\_hp} & Số sinh viên đăng ký, số lớp và chỉ tiêu theo học phần & BR11, BR20 \\
+     & \code{v\_tkb\_sinh\_vien} & Thời khóa biểu của sinh viên & -- \\
+     & \code{v\_lop\_con\_cho} & Lớp đang mở còn chỗ & BR24 \\
+    \midrule
+    Procedure & \code{sp\_huy\_dkhp} & Hủy đăng ký học phần & BR28 \\
+     & \code{sp\_doi\_lop} & Đổi sang lớp khác cùng học phần, nguyên tử & BR29 \\
+     & \code{sp\_chot\_danh\_sach} & Chốt danh sách, hủy lớp thiếu sĩ số & BR31, BR32 \\
+  \bottomrule
+\end{longtable}
+\endgroup
 
 \subsection{Dữ liệu mẫu}
-\todo{số dòng mỗi bảng sau khi chạy \code{reset.sql} (bảng thống kê cuối \code{reset.sql}); nêu rõ bảng chính đạt $\ge$ 1.000 dòng và cách sinh bằng \code{generate\_series}.}
+File \code{sql/reset.sql} dựng lại toàn bộ CSDL và nạp dữ liệu mẫu gồm hai phần: 10 sinh viên
+\code{SV001}--\code{SV010} cho các tình huống ở bảng~\ref{tab:tinh-huong}, và 1.000 sinh viên sinh bằng
+\code{INSERT ... SELECT ... FROM generate\_series(1, 1000)} kèm đăng ký và điểm ở các kỳ trước. Bốn bảng chính
+đều có trên 1.000 dòng (bảng~\ref{tab:so-dong}). Dữ liệu sinh ra vẫn đi qua các trigger nên thỏa mọi ràng buộc.
+Các bảng còn lại: \code{nganh} 4, \code{giang\_vien} 9, \code{phong} 9, \code{hoc\_phan} 12, \code{tien\_quyet} 12,
+\code{hoc\_ky} 4, \code{dot\_dang\_ky} 12, \code{lop} 60, \code{lich\_hoc} 61, \code{cau\_hinh} 2 dòng.
 
 \begin{table}[H]
   \centering\small
@@ -99,10 +204,10 @@ Mọi khóa ngoại khai báo \code{ON UPDATE CASCADE ON DELETE RESTRICT}.
     \toprule
     \textbf{Bảng} & \textbf{Số dòng} \\
     \midrule
-    \code{sinh\_vien} & \todo{} \\
-    \code{dang\_ky\_hoc\_phan} & \todo{} \\
-    \code{dang\_ky\_lop} & \todo{} \\
-    \code{ket\_qua} & \todo{} \\
+    \code{sinh\_vien} & 1.010 \\
+    \code{dang\_ky\_hoc\_phan} & 3.258 \\
+    \code{dang\_ky\_lop} & 3.246 \\
+    \code{ket\_qua} & 3.225 \\
     \bottomrule
   \end{tabular}
 \end{table}

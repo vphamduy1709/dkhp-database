@@ -36,6 +36,30 @@ ROOT = Path(__file__).resolve().parent
 SQL_DIR = ROOT.parent / "sql" / "queries"
 OUT_DIR = ROOT / "generated"
 
+
+def chep_anh(nguon, dich):
+    """Chép ảnh kết quả; cắt khoảng trống ở cuối ảnh (pgAdmin) để báo cáo không quá 20 trang.
+    Chỉ cắt vùng trống lớn nằm sát cuối ảnh, không sửa nội dung. Chưa cài Pillow thì chép nguyên ảnh."""
+    try:
+        from PIL import Image
+    except ImportError:
+        shutil.copyfile(nguon, dich)
+        return
+    im = Image.open(nguon).convert("RGB")
+    w, h = im.size
+    xam = im.convert("L").crop((int(w * 0.02), 0, int(w * 0.98), h))
+    trong = [lo_hi[1] - lo_hi[0] < 12 for lo_hi in
+             (xam.crop((0, y, xam.width, y + 1)).getextrema() for y in range(h))]
+    y = int(h * 0.9)
+    while y > 0 and not trong[y]:
+        y -= 1
+    cuoi = y
+    while y > 0 and trong[y]:
+        y -= 1
+    if cuoi > h * 0.85 and cuoi - y > h * 0.1:
+        im = im.crop((0, 0, w, min(h, y + 12)))
+    im.save(dich)
+
 HEADER = re.compile(r"^--\s*(CB|NC)-(\d{2})\s*\|\s*(.+?)\s*$")
 RULE = re.compile(r"^--\s*[-=]{10,}\s*$")
 MOTA = re.compile(r"^--\s*Mô tả:\s*(.*)$")
@@ -194,7 +218,7 @@ def main():
             out.append("\\ketquanhan")
         for j, f in enumerate(anh, 1):
             dich = img_out / f"cau{stt:02d}-{j}.png"
-            shutil.copyfile(f, dich)
+            chep_anh(f, dich)
             out.append(f"\\anhketqua{{generated/img/{ten}/{dich.name}}}")
         out.append("\\end{caulenh}")
         out.append("")

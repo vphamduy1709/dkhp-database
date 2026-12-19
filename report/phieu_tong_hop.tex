@@ -33,7 +33,7 @@
   {\large\bfseries PHIẾU TỔNG HỢP THÔNG TIN PROJECT\par}
   \vspace{2pt}
   IT3290E -- Hệ thống đăng ký học phần tín chỉ\par
-  Nhóm: Phạm Duy Vũ (202417222), Dương Minh Quang (202417187) \quad Mã lớp: \todo{}\par
+  Nhóm: Phạm Duy Vũ (202417222), Dương Minh Quang (202417187) \quad Mã lớp: \malop\par
 \end{center}
 
 \small
@@ -43,8 +43,8 @@
   \textbf{Mục} & \textbf{Giá trị} & \textbf{Trang BC} \\
   \midrule
   Số bảng & 14 bảng (3NF) & \tr{tab:bang} \\
-  Số dòng bảng chính & \todo{sinh\_vien, dang\_ky\_hoc\_phan, dang\_ky\_lop, ket\_qua} & \tr{tab:so-dong} \\
-  Ràng buộc đã dùng & PK, FK, CHECK, UNIQUE (kể cả UNIQUE có điều kiện), DEFAULT, NOT NULL, trigger & \tr{tab:rang-buoc-loai} \\
+  Số dòng bảng chính & \code{sinh\_vien} 1.010; \code{dang\_ky\_hoc\_phan} 3.258; \code{dang\_ky\_lop} 3.246; \code{ket\_qua} 3.225 & \tr{tab:so-dong} \\
+  Ràng buộc đã dùng & PK (14), FK (16), CHECK, UNIQUE (kể cả UNIQUE có điều kiện), DEFAULT, NOT NULL, trigger & \tr{tab:rang-buoc-loai} \\
   Ràng buộc nghiệp vụ đặc thù & Tiên quyết, giới hạn tín chỉ, trùng lịch, sĩ số và chỗ cuối, đợt đăng ký, chốt danh sách & \tr{tab:rang-buoc-nv} \\
   \bottomrule
 \end{tabularx}
@@ -76,8 +76,8 @@
 \vspace{8pt}
 \textbf{3. Sản phẩm nộp kèm}\par
 \begin{itemize}[leftmargin=1.4em, itemsep=0pt]
-  \item Báo cáo PDF (\todo{số} trang), slide, file SQL (\code{sql/reset.sql} và \code{sql/01}--\code{06}).
+  \item Báo cáo PDF (đến \tr{trang:cuoi}, chưa kể bìa), slide, file SQL (\code{sql/reset.sql} và \code{sql/01}--\code{06}).
   \item Mã nguồn Java (\code{java/}) và video chương trình Java trên Terminal.
-  \item Video chạy 20 câu: Phạm Duy Vũ (\todo{tên file}), Dương Minh Quang (\todo{tên file}).
+  \item Video chạy 20 câu: mỗi thành viên một video (Phạm Duy Vũ, Dương Minh Quang).
 \end{itemize}
 \end{document}

@@ -6,7 +6,10 @@
 \section{Mô tả bài toán và nghiệp vụ}\label{sec:bai-toan}
 
 \subsection{Bối cảnh và mục tiêu}
-\todo{2–3 câu: vì sao trường cần hệ thống đăng ký học phần tín chỉ; khó khăn khi đăng ký thủ công (quá tải lớp, trùng lịch, thiếu tiên quyết).}
+Trong đào tạo theo tín chỉ, mỗi học kỳ sinh viên tự chọn học phần và lớp học. Nếu đăng ký thủ công,
+phòng đào tạo khó kiểm soát lớp vượt sĩ số, sinh viên dễ bị trùng lịch, thiếu học phần tiên quyết hoặc
+vượt giới hạn tín chỉ, và số lớp mở ra không sát nhu cầu thực tế. Vì vậy cần một CSDL lưu trữ tập trung
+và tự động kiểm tra các quy định này ngay khi sinh viên đăng ký.
 
 Hệ thống mô phỏng đăng ký học phần theo hai pha: sinh viên đăng ký học phần trước, phòng đào
 tạo (PĐT) dựa vào số đăng ký để mở lớp, sau đó sinh viên đăng ký lớp. Các ràng buộc nghiệp vụ
@@ -26,13 +29,13 @@ Ngoài phạm vi: giao diện web/GUI, danh sách chờ, tự động xếp lị
 \end{enumerate}
 
 \begin{figure}[H]
-  \figorbox[width=0.95\linewidth]{quy-trinh.png}{4cm}{sơ đồ quy trình (có thể dùng lại hình ở slide 2 hoặc vẽ bằng draw.io)}
+  \figorbox[width=0.75\linewidth]{quy-trinh.png}{4cm}{sơ đồ quy trình (có thể dùng lại hình ở slide 2 hoặc vẽ bằng draw.io)}
   \caption{Quy trình đăng ký học phần trong một học kỳ}\label{fig:quy-trinh}
 \end{figure}
 
 \subsection{Ví dụ tình huống}
 Các tình huống dưới đây có sẵn trong dữ liệu mẫu (\code{sql/06\_seed.sql}, kỳ 20261) và được
-dùng khi demo. \todo{kiểm lại từng tình huống với dữ liệu, thêm kết quả mong đợi nếu cần.}
+dùng khi demo.
 
 \begin{table}[H]
   \centering\small
@@ -41,8 +44,8 @@ dùng khi demo. \todo{kiểm lại từng tình huống với dữ liệu, thêm
     \toprule
     \textbf{Tình huống} & \textbf{Mô tả} & \textbf{Kết quả} \\
     \midrule
-    Giành chỗ cuối & Lớp \code{20261-IT3170-01} tối đa 3 SV, đã có 2; SV005 và SV006 cùng đăng ký & Một người thành công, người kia DK006 \\
-    Thiếu tiên quyết & SV003 trượt IT1110 (3,5) kỳ 20251, chưa học lại & DK002, kèm môn thiếu \\
+    Giành chỗ cuối & Lớp \code{20261-IT3170-01} tối đa 3 SV, đã có 2; SV005 và SV006 cùng đăng ký & Người trước thành công, người sau DK006 \\
+    Thiếu tiên quyết & SV003 trượt IT1110 (3,5) kỳ 20251, chưa học lại; đăng ký IT3011 (cần IT1110) & DK002, kèm môn thiếu \\
     Học lại đạt & SV002 trượt IT1110 (3,0) rồi học lại đạt (7,5): xét theo điểm cao nhất & Đủ tiên quyết \\
     Vượt tín chỉ & SV004 đã đăng ký 22/24 tín chỉ, thêm học phần 3 tín chỉ & DK003 \\
     Trùng lịch & Lớp \code{20261-IT3100-01} (T3, tiết 2--4) trùng \code{20261-IT3090-01} (T3, tiết 1--3) & DK005 \\
@@ -52,9 +55,13 @@ dùng khi demo. \todo{kiểm lại từng tình huống với dữ liệu, thêm
 \end{table}
 
 \subsection{Biểu mẫu}
-\todo{mô tả 1–2 biểu mẫu thực tế, ví dụ phiếu đăng ký học phần, thời khóa biểu sinh viên, danh sách lớp; chèn ảnh nếu có.}
+Biểu mẫu chính trả cho sinh viên sau khi đăng ký là \textbf{thời khóa biểu cá nhân}
+(hình~\ref{fig:bieu-mau}): phần đầu ghi thông tin sinh viên và học kỳ; phần bảng liệt kê từng buổi học
+gồm thứ, tiết, mã lớp, học phần, giảng viên và phòng. Nội dung bảng lấy từ view \code{v\_tkb\_sinh\_vien},
+chỉ gồm các lớp đang có hiệu lực. Ngoài ra phòng đào tạo dùng bảng thống kê nhu cầu học phần
+(view \code{v\_thong\_ke\_nhu\_cau\_hp}) để quyết định mở lớp.
 
 \begin{figure}[H]
-  \figorbox[width=0.8\linewidth]{bieu-mau.png}{4cm}{ảnh biểu mẫu (ví dụ thời khóa biểu từ view \code{v\_tkb\_sinh\_vien})}
-  \caption{Biểu mẫu \todo{tên biểu mẫu}}\label{fig:bieu-mau}
+  \figorbox[width=0.78\linewidth]{bieu-mau.png}{4cm}{ảnh biểu mẫu (ví dụ thời khóa biểu từ view \code{v\_tkb\_sinh\_vien})}
+  \caption{Biểu mẫu thời khóa biểu sinh viên (dữ liệu của SV001, học kỳ 20261)}\label{fig:bieu-mau}
 \end{figure}
